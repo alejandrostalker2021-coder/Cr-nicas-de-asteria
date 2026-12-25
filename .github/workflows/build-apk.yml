@@ -21,7 +21,17 @@ jobs:
       - name: Preparar archivos web
         run: |
           mkdir -p www
-          cp -r *.html *.css *.js assets img images sounds audio data fonts json www/ 2>/dev/null || true
+          HTML_FILE=$(find . -maxdepth 3 -name "*.html" ! -path "./www/*" ! -path "./node_modules/*" | head -n 1)
+          if [ -z "$HTML_FILE" ]; then
+            echo "ERROR: No se encontro ningun archivo .html en el repositorio"
+            exit 1
+          fi
+          SOURCE_DIR=$(dirname "$HTML_FILE")
+          echo "Copiando archivos desde: $SOURCE_DIR (archivo principal: $HTML_FILE)"
+          rsync -av --exclude='www' --exclude='.git' --exclude='.github' --exclude='node_modules' "$SOURCE_DIR"/ www/
+          if [ ! -f "www/index.html" ]; then
+            cp "www/$(basename "$HTML_FILE")" www/index.html
+          fi
 
       - name: Configurar Capacitor desde cero
         run: |
