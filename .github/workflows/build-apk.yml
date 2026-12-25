@@ -1,1 +1,61 @@
-/
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Preparar archivos web
+        run: |
+          mkdir -p www
+          HTML_FILE=$(find . -maxdepth 3 -name "*.html" ! -path "./www/*" ! -path "./node_modules/*" | head -n 1)
+          if [ -z "$HTML_FILE" ]; then
+            echo "ERROR: No se encontro ningun archivo .html en el repositorio"
+            exit 1
+          fi
+          SOURCE_DIR=$(dirname "$HTML_FILE")
+          echo "Copiando archivos desde: $SOURCE_DIR (archivo principal: $HTML_FILE)"
+          rsync -av --exclude='www' --exclude='.git' --exclude='.github' --exclude='node_modules' "$SOURCE_DIR"/ www/
+          if [ ! -f "www/index.html" ]; then
+            cp "www/$(basename "$HTML_FILE")" www/index.html
+          fi
+
+      - name: Configurar Capacitor desde cero
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Cronicas de Asteria" "com.cronicas.asteria" --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Configurar Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Dar permisos a Gradle
+        run: chmod +x android/gradlew
+
+      - name: Compilar APK de prueba (Debug)
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Subir APK generada
+        uses: actions/upload-artifact@v4
+        with:
+          name: juego-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
