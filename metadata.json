@@ -1,0 +1,6 @@
+{
+  "name": "Arteria",
+  "description": "Juego estratégico de trazado vial y flujo urbano sobre atlas cartográficos vivos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

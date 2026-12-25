@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===== Hardened Global Primitives =====
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id, maxLen) {
+      return id is string && id.size() >= 1 && id.size() <= maxLen && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidFaction(val) {
+      return val is string && val in [
+        'Alianza del Alba',
+        'Pacto de Ceniza',
+        'Círculo del Velo',
+        'Forja del Juramento'
+      ];
+    }
+
+    function isValidRace(val) {
+      return val is string && val in ['human', 'elf', 'orc', 'dwarf'];
+    }
+
+    function isValidBaseClass(val) {
+      return val is string && val in ['guerrero', 'picaro', 'mago', 'sacerdote'];
+    }
+
+    // ===== Validation Blueprints (Anti-Update-Gap) =====
+    function isValidUserAccount(data, expectedUid) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'activeHeroId', 'faction', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'activeHeroId', 'faction', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == expectedUid
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 48
+        && isValidShortId(data.activeHeroId, 64)
+        && isValidFaction(data.faction)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudHero(data, expectedUid) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'race', 'baseClass', 'cls', 'specialized',
+          'lockedBranch', 'branch', 'zoneId', 'level', 'xp', 'gold',
+          'skillPoints', 'defeatedCount', 'bagsCollected', 'bossDefeatedCount',
+          'discoveredZones', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'race', 'baseClass', 'cls', 'specialized',
+          'lockedBranch', 'branch', 'zoneId', 'level', 'xp', 'gold',
+          'skillPoints', 'defeatedCount', 'bagsCollected', 'bossDefeatedCount',
+          'discoveredZones', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == expectedUid
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+        && isValidRace(data.race)
+        && isValidBaseClass(data.baseClass)
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 40
+        && data.specialized is bool
+        && data.lockedBranch is number && data.lockedBranch >= -1 && data.lockedBranch <= 2
+        && data.branch is number && data.branch >= 0 && data.branch <= 2
+        && isValidShortId(data.zoneId, 40)
+        && data.level is number && data.level >= 1 && data.level <= 80
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.gold is number && data.gold >= 0 && data.gold <= 100000000
+        && data.skillPoints is number && data.skillPoints >= 0 && data.skillPoints <= 200
+        && data.defeatedCount is number && data.defeatedCount >= 0 && data.defeatedCount <= 1000000
+        && data.bagsCollected is number && data.bagsCollected >= 0 && data.bagsCollected <= 1000000
+        && data.bossDefeatedCount is number && data.bossDefeatedCount >= 0 && data.bossDefeatedCount <= 100000
+        && data.discoveredZones is list
+        && data.discoveredZones.size() >= 1
+        && data.discoveredZones.size() <= 24
+        && data.discoveredZones[0] is string
+        && data.discoveredZones[0].size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFactionScore(data, expectedUid) {
+      return data.keys().hasAll([
+          'ownerId', 'heroName', 'race', 'cls', 'faction', 'level',
+          'defeatedCount', 'bossDefeatedCount', 'warPoints', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'heroName', 'race', 'cls', 'faction', 'level',
+          'defeatedCount', 'bossDefeatedCount', 'warPoints', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == expectedUid
+        && isValidId(data.ownerId)
+        && data.heroName is string && data.heroName.size() >= 1 && data.heroName.size() <= 32
+        && isValidRace(data.race)
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 40
+        && isValidFaction(data.faction)
+        && data.level is number && data.level >= 1 && data.level <= 80
+        && data.defeatedCount is number && data.defeatedCount >= 0 && data.defeatedCount <= 1000000
+        && data.bossDefeatedCount is number && data.bossDefeatedCount >= 0 && data.bossDefeatedCount <= 100000
+        && data.warPoints is number && data.warPoints >= 0 && data.warPoints <= 50000000
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===== /users/{userId} (Sin PII; solo propietario) =====
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeHeroId', 'faction', 'updatedAt']);
+
+      allow delete: if false;
+
+      // ===== /users/{userId}/heroes/{heroId} (Master Gate al documento padre) =====
+      match /heroes/{heroId} {
+        allow get: if isValidId(userId) && isValidId(heroId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(heroId)
+          && isValidCloudHero(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(heroId)
+          && isValidCloudHero(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'cls', 'specialized', 'lockedBranch', 'branch', 'zoneId',
+            'level', 'xp', 'gold', 'skillPoints', 'defeatedCount',
+            'bagsCollected', 'bossDefeatedCount', 'discoveredZones', 'updatedAt'
+          ])
+          && (existing().lockedBranch == -1 || incoming().lockedBranch == existing().lockedBranch)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(heroId);
+      }
+    }
+
+    // ===== /faction_scores/{scoreId} (Clasificacion global / Guerra de Facciones) =====
+    match /faction_scores/{scoreId} {
+      allow get: if isValidId(scoreId) && isSignedIn() && existing().isPublic == true;
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+
+      allow create: if isVerifiedOwner(scoreId)
+        && isValidId(scoreId)
+        && isValidFactionScore(incoming(), scoreId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(scoreId)
+        && isValidId(scoreId)
+        && isValidFactionScore(incoming(), scoreId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroName', 'race', 'cls', 'faction', 'level',
+          'defeatedCount', 'bossDefeatedCount', 'warPoints', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(scoreId) && isValidId(scoreId);
+    }
+  }
+}

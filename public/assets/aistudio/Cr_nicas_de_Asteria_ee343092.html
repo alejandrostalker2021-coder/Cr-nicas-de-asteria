@@ -1,0 +1,792 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Crónicas de Asteria</title>
+<meta name="claude:search" content="Prototipo 3D jugable de Crónicas de Asteria. Se mueve un personaje por un pueblo, se cambian raza, clase y equipo, y se prueban animaciones de combate.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:dark;--bg:#17221ee8;--fg:#f2ead3;--line:#c5a65f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+#view{position:fixed;inset:0}button,select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px}
+#map{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top,0px));width:88px;height:88px;border:2px solid var(--line);z-index:3}#map.big{width:min(90vw,70vh);height:min(90vw,70vh);right:5vw;top:15vh}#zone{width:100%;text-shadow:0 1px 3px #000}#msg{width:100%;text-shadow:0 1px 3px #000}
+#panel{position:fixed;right:8px;top:calc(100px + env(safe-area-inset-top,0px));width:230px;max-height:46%;overflow:auto;background:var(--bg);border-radius:12px;padding:10px;display:none}#panel.open{display:block}
+label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}label select{width:140px}
+#pad{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;background:var(--bg);border:1px solid var(--line);touch-action:none;display:grid;place-items:center}
+#knob{width:46px;height:46px;border-radius:50%;background:var(--line);pointer-events:none}
+#actions{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:200px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#cfg{position:fixed;left:8px;top:calc(100px + env(safe-area-inset-top,0px));width:240px;max-height:55%;overflow:auto;background:var(--bg);border-radius:12px;padding:10px;display:none;z-index:4}#cfg.open{display:block}#cfg button{margin:4px 4px 0 0}
+#actions{width:300px;height:300px;display:block;transform-origin:bottom right;pointer-events:none}#actions button{pointer-events:auto}
+#actions button,#extra button{position:absolute;border-radius:50%;width:56px;height:56px;padding:2px;font-size:9px;overflow:hidden;touch-action:none;user-select:none}
+#actions .basic{width:84px;height:84px;right:0;bottom:0;font-size:13px}
+#actions .s0{right:100px;bottom:0}#actions .s1{right:92px;bottom:64px}#actions .s2{right:44px;bottom:104px}#actions .s3{right:0;bottom:134px;border-width:3px}
+#extra{position:fixed;right:216px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:208px;display:flex;flex-wrap:wrap-reverse;gap:4px}
+#extra button{position:static;width:48px;height:48px}button:disabled{opacity:.5}
+#pad{transform-origin:bottom left}.edit #pad,.edit #actions,.edit #extra{outline:2px dashed var(--line)}
+@media(orientation:portrait){#extra{right:8px;bottom:calc(210px + env(safe-area-inset-bottom,0px))}}
+#actions .basic.on{background:#8a2f22;border-width:3px}
+#cfg{left:5vw;right:5vw;width:auto;top:calc(6vh + env(safe-area-inset-top,0px));height:82vh;max-height:none;padding:0;overflow:hidden;border:1px solid var(--line);grid-template:44px 1fr/112px 1fr;z-index:6;background:#101a2cf5}
+#cfg.open{display:grid}#cfg header{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);font-weight:700}
+#cfg nav{display:flex;flex-direction:column;gap:4px;padding:8px;background:#0007}#cfg nav .sel{background:var(--line);color:#101a2c;font-weight:700}
+#cfg main{overflow:auto;padding:10px;min-width:0}#cfg section label{padding:6px 0;border-bottom:1px solid #fff2}#cfg section label input{width:140px;min-width:0}
+#done{position:fixed;top:45%;left:50%;translate:-50%;display:none;z-index:7}.edit #done{display:block}
+</style></head><body>
+<div id="view"></div><div id="top"><select id="race" aria-label="Raza"></select><select id="cls" aria-label="Clase"></select><select id="branch" aria-label="Rama"></select><button id="toggle">Equipo</button><button id="gear">⚙ Ajustes</button><input id="zoom" type="range" min="1.8" max="5.6" step=".2" value="4" aria-label="Zoom"><span id="fps"></span><b id="zone"></b><canvas id="map" width="256" height="256" title="Toca para viajar"></canvas><div id="msg">Arrastra el círculo para moverte</div></div>
+<div id="panel"><div id="slots"></div><button id="save">Guardar apariencia</button></div>
+<div id="cfg"></div><div id="extra"></div><div id="pad"><div id="knob"></div></div><div id="actions"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const {createRiggedRaceCharacter}=(()=>{
+const material = (color, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness, flatShading: true });
+function part(parent, geometry, mat, position) {
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.position.set(...position);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+}
+const box = (p, w, h, d, m, x = 0, y = 0, z = 0) => part(p, new THREE.BoxGeometry(w, h, d), m, [x, y, z]);
+const capsule = (p, r, h, m, x = 0, y = 0, z = 0) => part(p, new THREE.CapsuleGeometry(r, h, 3, 6), m, [x, y, z]);
+function createRiggedRaceCharacter(race) {
+    const root = new THREE.Group();
+    root.name = `Asteria_Rig_${race}`;
+    const palettes = {
+        elf: { skin: "#d8b99c", cloth: "#4a4f86", armor: "#9eaf83", hair: "#c5a96d", accent: "#83c78d" },
+        human: { skin: "#d4a47c", cloth: "#344d72", armor: "#aebbc6", hair: "#62452e", accent: "#c9a85e" },
+        orc: { skin: "#658b55", cloth: "#743f32", armor: "#786052", hair: "#302923", accent: "#d0ad60" },
+        dwarf: { skin: "#d4a47c", cloth: "#62503c", armor: "#a18a67", hair: "#965d35", accent: "#c5a65f" }
+    };
+    const c = palettes[race], skin = material(c.skin), cloth = material(c.cloth), armor = material(c.armor, .35), hair = material(c.hair), metal = material(c.accent, .65), dark = material("#443329");
+    const bones = {}, mounts = {};
+    const bone = (name, parent, pos) => {
+        const g = new THREE.Group();
+        g.name = name;
+        g.position.set(...pos);
+        parent.add(g);
+        bones[name] = g;
+        return g;
+    };
+    const hip = bone("hips", root, [0, .88, 0]);
+    const torso = bone("spine", hip, [0, .12, 0]);
+    box(torso, .68, .72, .38, cloth, 0, .26, 0);
+    box(torso, .74, .3, .43, armor, 0, .52, 0);
+    box(torso, .74, .1, .42, dark, 0, -.1, 0);
+    const chestMount = bone("mount_chest", torso, [0, .28, .23]);
+    mounts.chest = chestMount;
+    const beltMount = bone("mount_belt", torso, [0, -.1, .22]);
+    mounts.belt = beltMount;
+    const necklace = bone("mount_necklace", torso, [0, .65, .27]);
+    mounts.necklace = necklace;
+    const head = bone("head", torso, [0, .72, 0]);
+    const headScale = race === "orc" ? [.43, .4, .36] : race === "dwarf" ? [.36, .36, .31] : [.34, .4, .3];
+    const skull = part(head, new THREE.SphereGeometry(1, 8, 6), skin, [0, .13, 0]);
+    skull.scale.set(headScale[0], headScale[1], headScale[2]);
+    box(head, .075, .07, .035, material("#2c3029"), -.15, .17, .27);
+    box(head, .075, .07, .035, material("#2c3029"), .15, .17, .27);
+    const helm = bone("mount_helm", head, [0, .16, 0]);
+    mounts.helm = helm;
+    if (race === "elf") {
+        const earL = part(head, new THREE.ConeGeometry(.09, .42, 4), skin, [-.39, .16, 0]);
+        earL.rotation.z = Math.PI / 2;
+        const earR = part(head, new THREE.ConeGeometry(.09, .42, 4), skin, [.39, .16, 0]);
+        earR.rotation.z = -Math.PI / 2;
+    }
+    if (race === "orc") {
+        for (const x of [-.17, .17]) {
+            const tusk = part(head, new THREE.ConeGeometry(.075, .28, 5), material("#eee0bd"), [x, -.16, .29]);
+            tusk.rotation.z = Math.PI;
+        }
+    }
+    if (race === "dwarf") {
+        const beard = part(head, new THREE.ConeGeometry(.28, .58, 6), hair, [0, -.28, .18]);
+        beard.rotation.x = -.15;
+    }
+    else {
+        const cap = part(head, new THREE.SphereGeometry(.36, 7, 5), hair, [0, .42, -.04]);
+        cap.scale.set(1, .4, .9);
+    }
+    const shoulderL = bone("shoulder_L", torso, [-.4, .48, 0]), shoulderR = bone("shoulder_R", torso, [.4, .48, 0]);
+    const upperL = bone("upper_arm_L", shoulderL, [0, -.12, 0]), upperR = bone("upper_arm_R", shoulderR, [0, -.12, 0]);
+    capsule(upperL, .13, .36, skin, 0, -.2, 0);
+    capsule(upperR, .13, .36, skin, 0, -.2, 0);
+    const foreL = bone("forearm_L", upperL, [0, -.43, 0]), foreR = bone("forearm_R", upperR, [0, -.43, 0]);
+    capsule(foreL, .11, .34, skin, 0, -.18, 0);
+    capsule(foreR, .11, .34, skin, 0, -.18, 0);
+    const handL = bone("hand_L", foreL, [0, -.39, .02]), handR = bone("hand_R", foreR, [0, -.39, .02]);
+    box(handL, .16, .15, .17, skin);
+    box(handR, .16, .15, .17, skin);
+    mounts.weapon = handR;
+    mounts.offhand = handL;
+    const shoulders = bone("mount_shoulders", torso, [0, .46, 0]);
+    mounts.shoulders = shoulders;
+    mounts.cloak = bone("mount_cloak", torso, [0, .35, -.23]);
+    mounts.gloves = bone("mount_gloves", handR, [0, 0, 0]);
+    mounts.bracers = bone("mount_bracers", foreR, [0, -.15, .01]);
+    const legL = bone("thigh_L", hip, [-.2, -.02, 0]), legR = bone("thigh_R", hip, [.2, -.02, 0]);
+    capsule(legL, race === "orc" ? .19 : .14, .43, cloth, 0, -.25, 0);
+    capsule(legR, race === "orc" ? .19 : .14, .43, cloth, 0, -.25, 0);
+    const calfL = bone("calf_L", legL, [0, -.48, 0]), calfR = bone("calf_R", legR, [0, -.48, 0]);
+    capsule(calfL, .12, .34, cloth, 0, -.17, 0);
+    capsule(calfR, .12, .34, cloth, 0, -.17, 0);
+    const footL = bone("foot_L", calfL, [0, -.35, .08]), footR = bone("foot_R", calfR, [0, -.35, .08]);
+    box(footL, .24, .14, .38, dark, 0, -.02, .08);
+    box(footR, .24, .14, .38, dark, 0, -.02, .08);
+    mounts.legs = bone("mount_legs", hip, [0, -.15, .13]);
+    mounts.boots = bone("mount_boots", hip, [0, -.72, .08]);
+    mounts.hips = hip;
+    root.bones = bones;
+    root.mounts = mounts;
+    let action = "idle";
+    root.setAction = (next) => { action = next; };
+    root.updateAnimation = (time) => {
+        const t = time / 1000, wave = Math.sin(t * 7), slow = Math.sin(t * 2.2);
+        Object.values(bones).forEach(b => { b.rotation.set(0, 0, 0); });
+        switch (action) {
+            case "idle":
+                torso.position.y = .12 + Math.sin(t * 2.4) * .018;
+                head.rotation.y = Math.sin(t * 1.3) * .035;
+                shoulderL.rotation.z = .04 + slow * .025;
+                shoulderR.rotation.z = -.04 - slow * .025;
+                break;
+            case "walk":
+                legL.rotation.x = wave * .58;
+                legR.rotation.x = -wave * .58;
+                upperL.rotation.x = -wave * .35;
+                upperR.rotation.x = wave * .35;
+                torso.position.y = .12 + Math.abs(wave) * .035;
+                break;
+            case "attack":
+                upperR.rotation.x = -1.1 + Math.sin(t * 12) * .15;
+                upperR.rotation.z = -.35;
+                torso.rotation.y = -.22;
+                break;
+            case "cast":
+                upperL.rotation.x = -1.15;
+                upperR.rotation.x = -1.15;
+                upperL.rotation.z = .28;
+                upperR.rotation.z = -.28;
+                head.rotation.x = -.08;
+                break;
+            case "hit":
+                torso.rotation.x = -.25;
+                shoulderL.rotation.z = -.4;
+                shoulderR.rotation.z = .4;
+                break;
+            case "victory":
+                upperL.rotation.z = .9;
+                upperR.rotation.z = -.9;
+                upperL.rotation.x = -.5;
+                upperR.rotation.x = -.5;
+                torso.rotation.z = Math.sin(t * 3) * .04;
+                break;
+        }
+    };
+    root.userData.race = race;
+    root.userData.assetStyle = "Asteria original low-poly articulated rig";
+    return root;
+}
+
+return {createRiggedRaceCharacter}})();
+const {equipmentCatalog,createEquipmentModel}=(()=>{
+// Diseños originales: siluetas MMO de fantasía, sin extraer modelos ni texturas de otros juegos.
+const equipmentCatalog = [
+    { id: 'sword_royal', name: 'Espada de la Corona', kind: 'weapon', slot: 'Mano principal', family: 'Espada 1 mano', description: 'Hoja recta, guarda dorada y pomo heráldico.', color: '#b9c6d1', rarity: 'Común' },
+    { id: 'greatsword', name: 'Mandoble del Juramento', kind: 'weapon', slot: 'Dos manos', family: 'Espada 2 manos', description: 'Hoja ancha con canal central y empuñadura larga.', color: '#aebbc5', rarity: 'Raro' },
+    { id: 'axe', name: 'Hacha Rompehuesos', kind: 'weapon', slot: 'Mano principal', family: 'Hacha 1 mano', description: 'Cabeza asimétrica de acero oscuro y mango de cuero.', color: '#9b8875', rarity: 'Poco común' },
+    { id: 'dual_axes', name: 'Hachas Gemelas Drakhar', kind: 'weapon', slot: 'Ambas manos', family: 'Dos hachas', description: 'Par corto y agresivo con filos curvos.', color: '#ad7058', rarity: 'Épico' },
+    { id: 'warhammer', name: 'Martillo Forjarruna', kind: 'weapon', slot: 'Dos manos', family: 'Martillo 2 manos', description: 'Cabeza maciza con runas en relieve.', color: '#b69b68', rarity: 'Raro' },
+    { id: 'mace', name: 'Maza del Vigía', kind: 'weapon', slot: 'Mano principal', family: 'Maza 1 mano', description: 'Cabeza facetada para clérigos e inquisidores.', color: '#c4b78e', rarity: 'Poco común' },
+    { id: 'daggers', name: 'Dagas de Sombra', kind: 'weapon', slot: 'Ambas manos', family: 'Dagas dobles', description: 'Hojas cortas curvas, guardas discretas.', color: '#9ba6b4', rarity: 'Raro' },
+    { id: 'bow', name: 'Arco de Raíz Antigua', kind: 'weapon', slot: 'Dos manos', family: 'Arco', description: 'Arco recurvado de madera viva y cuerda luminosa.', color: '#8eaa75', rarity: 'Raro' },
+    { id: 'crossbow', name: 'Ballesta de Asedio', kind: 'weapon', slot: 'Dos manos', family: 'Ballesta', description: 'Armazón compacto de madera y acero.', color: '#9b8264', rarity: 'Poco común' },
+    { id: 'staff', name: 'Bastón de los Siete Ecos', kind: 'weapon', slot: 'Dos manos', family: 'Bastón mágico', description: 'Vara tallada con cristal flotante.', color: '#8c9ee2', rarity: 'Épico' },
+    { id: 'wand_book', name: 'Varita y Grimorio', kind: 'weapon', slot: 'Mano principal + secundaria', family: 'Varita / foco', description: 'Varita de canalización y libro rúnico auxiliar.', color: '#a68ad6', rarity: 'Raro' },
+    { id: 'shield', name: 'Escudo Muro de Khaz’Gor', kind: 'weapon', slot: 'Mano secundaria', family: 'Escudo', description: 'Escudo alto con remaches y emblema en relieve.', color: '#b1a17b', rarity: 'Épico' },
+    { id: 'helm', name: 'Yelmo de la Guardia', kind: 'armor', slot: 'Cabeza', family: 'Casco', description: 'Visera abierta, cresta y protección de nuca.', color: '#aeb8c1', rarity: 'Común' },
+    { id: 'chest', name: 'Coraza de Placas', kind: 'armor', slot: 'Pecho', family: 'Pechera', description: 'Placas superpuestas con ribetes y correas.', color: '#9eabb6', rarity: 'Raro' },
+    { id: 'shoulders', name: 'Hombreras del Coloso', kind: 'armor', slot: 'Hombros', family: 'Hombreras', description: 'Dos placas angulares con remaches.', color: '#b59b72', rarity: 'Raro' },
+    { id: 'legs', name: 'Grebas del Bastión', kind: 'armor', slot: 'Piernas', family: 'Pantalones / grebas', description: 'Musleras y rodilleras segmentadas.', color: '#8e9aa6', rarity: 'Poco común' },
+    { id: 'boots', name: 'Botas de Marcha', kind: 'armor', slot: 'Pies', family: 'Botas', description: 'Botas reforzadas con puntera metálica.', color: '#735640', rarity: 'Común' },
+    { id: 'gloves', name: 'Guanteletes de Forja', kind: 'armor', slot: 'Manos', family: 'Guantes', description: 'Dedales articulados y brazal reforzado.', color: '#a9a18e', rarity: 'Poco común' },
+    { id: 'necklace', name: 'Amuleto del Primer Sueño', kind: 'armor', slot: 'Cuello', family: 'Collar', description: 'Cadena con gema facetada y engaste.', color: '#8f9fe2', rarity: 'Épico' },
+    { id: 'rings', name: 'Anillos de las Coronas', kind: 'armor', slot: 'Dedos', family: 'Anillos', description: 'Dos anillos con sellos elementales.', color: '#d0b66d', rarity: 'Raro' },
+    { id: 'belt', name: 'Cinturón del Explorador', kind: 'armor', slot: 'Cintura', family: 'Cinturón', description: 'Cinturón ancho con hebilla y bolsas laterales.', color: '#8a6848', rarity: 'Común' },
+    { id: 'cloak', name: 'Manto de las Siete Brisas', kind: 'armor', slot: 'Espalda', family: 'Capa', description: 'Capa con broche metálico y borde bordado.', color: '#586f83', rarity: 'Épico' },
+    { id: 'bracers', name: 'Brazales de Guardia', kind: 'armor', slot: 'Muñecas', family: 'Brazales', description: 'Protectores de antebrazo con placas pequeñas.', color: '#a48a68', rarity: 'Poco común' },
+    { id: 'orb', name: 'Orbe de Cristal', kind: 'weapon', slot: 'Mano secundaria', family: 'Foco arcano', description: 'Cristal suspendido en un aro de metal.', color: '#83b9d9', rarity: 'Épico' },
+    { id: 'totem', name: 'Tótem de los Ancestros', kind: 'weapon', slot: 'Mano secundaria', family: 'Tótem chamánico', description: 'Ídolo tallado con pequeñas runas.', color: '#a8794d', rarity: 'Raro' }
+];
+const material = (color, metalness = .55) => new THREE.MeshStandardMaterial({ color, metalness, roughness: .48, flatShading: true });
+const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; return o; };
+function createEquipmentModel(asset) {
+    const g = new THREE.Group(), metal = material(asset.color), dark = material('#4b3828', .1), glow = material('#6eb7dc', .35);
+    g.name = `Asteria_${asset.id}`;
+    if (asset.kind === 'weapon') {
+        if (['sword_royal', 'greatsword', 'axe', 'dual_axes', 'warhammer', 'mace', 'daggers'].includes(asset.id)) {
+            const long = asset.id === 'greatsword' || asset.id === 'warhammer';
+            g.add(box(.075, long ? 1.65 : 1.05, .075, dark, 0, -.15, 0));
+            if (asset.id.includes('sword')) {
+                g.add(box(long ? .22 : .14, long ? 1.2 : .78, .055, metal, 0, .62, 0));
+                g.add(box(long ? .42 : .3, .07, .13, metal, 0, .12, 0));
+            }
+            else if (asset.id === 'axe' || asset.id === 'dual_axes') {
+                g.add(new THREE.Mesh(new THREE.ConeGeometry(.3, .55, 5), metal));
+                g.children[g.children.length - 1].position.set(.18, .55, 0);
+            }
+            else if (asset.id === 'warhammer') {
+                g.add(box(.55, .32, .34, metal, 0, .68, 0));
+                g.add(box(.66, .12, .38, glow, 0, .68, 0));
+            }
+            else {
+                g.add(new THREE.Mesh(new THREE.DodecahedronGeometry(.25, 0), metal)).position.set(0, .58, 0);
+            }
+            if (asset.id === 'dual_axes') {
+                const second = g.clone();
+                second.position.x = .48;
+                second.rotation.z = .2;
+                g.add(second);
+            }
+        }
+        else if (asset.id === 'bow') {
+            const arc = new THREE.Mesh(new THREE.TorusGeometry(.55, .065, 5, 12, Math.PI), material(asset.color));
+            arc.rotation.z = Math.PI / 2;
+            g.add(arc);
+            g.add(box(.025, 1.15, .025, glow));
+        }
+        else if (asset.id === 'crossbow') {
+            g.add(box(.12, 1.1, .12, dark));
+            g.add(box(.9, .12, .12, metal, 0, .35, 0));
+            g.add(box(.18, .42, .22, dark, 0, -.15, 0));
+        }
+        else if (asset.id === 'staff') {
+            g.add(box(.08, 1.75, .08, dark));
+            const c = new THREE.Mesh(new THREE.OctahedronGeometry(.23), glow);
+            c.position.y = .9;
+            g.add(c);
+        }
+        else if (asset.id === 'wand_book') {
+            g.add(box(.055, .8, .055, dark));
+            g.add(new THREE.Mesh(new THREE.OctahedronGeometry(.13), glow)).position.y = .5;
+            g.add(box(.42, .48, .12, material('#624b78'), .42, -.2, 0));
+        }
+        else if (asset.id === 'shield') {
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(.48, .38, .13, 6), metal));
+            g.add(new THREE.Mesh(new THREE.OctahedronGeometry(.16), glow)).position.z = .09;
+        }
+        else if (asset.id === 'orb') {
+            g.add(new THREE.Mesh(new THREE.SphereGeometry(.27, 10, 8), glow));
+            g.add(new THREE.Mesh(new THREE.TorusGeometry(.4, .045, 6, 12), metal));
+        }
+        else {
+            g.add(box(.25, .8, .22, dark));
+            g.add(new THREE.Mesh(new THREE.OctahedronGeometry(.22), glow)).position.y = .35;
+        }
+    }
+    else {
+        if (asset.id === 'helm') {
+            g.add(new THREE.Mesh(new THREE.SphereGeometry(.48, 8, 6, 0, Math.PI * 2, 0, Math.PI * .62), metal));
+            g.add(box(.55, .12, .13, metal, 0, -.12, .34));
+        }
+        else if (asset.id === 'chest') {
+            g.add(box(.9, 1.05, .42, metal));
+            g.add(box(.16, .85, .08, glow, 0, .05, .24));
+        }
+        else if (asset.id === 'shoulders') {
+            g.add(box(.48, .32, .48, metal, -.38, 0, 0));
+            g.add(box(.48, .32, .48, metal, .38, 0, 0));
+        }
+        else if (asset.id === 'legs') {
+            g.add(box(.35, .95, .35, metal, -.22, 0, 0));
+            g.add(box(.35, .95, .35, metal, .22, 0, 0));
+        }
+        else if (asset.id === 'boots') {
+            g.add(box(.4, .32, .65, metal, -.22, 0, .1));
+            g.add(box(.4, .32, .65, metal, .22, 0, .1));
+        }
+        else if (asset.id === 'gloves' || asset.id === 'bracers') {
+            g.add(box(.26, .72, .25, metal));
+            g.add(box(.34, .18, .28, glow, 0, .22, .02));
+        }
+        else if (asset.id === 'necklace') {
+            g.add(new THREE.Mesh(new THREE.TorusGeometry(.32, .035, 6, 18), metal));
+            g.add(new THREE.Mesh(new THREE.OctahedronGeometry(.16), glow)).position.y = -.22;
+        }
+        else if (asset.id === 'rings') {
+            g.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .055, 6, 12), metal));
+            g.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .055, 6, 12), material('#d5b75e'))).position.x = .42;
+        }
+        else if (asset.id === 'belt') {
+            g.add(box(1, .18, .18, dark));
+            g.add(box(.2, .22, .08, metal, 0, 0, .1));
+        }
+        else {
+            g.add(new THREE.Mesh(new THREE.ConeGeometry(.5, 1.5, 5), material(asset.color)));
+            g.add(box(.22, .22, .12, metal, 0, .62, .05));
+        }
+    }
+    g.userData.assetId = asset.id;
+    g.userData.slot = asset.slot;
+    return g;
+}
+
+return {equipmentCatalog,createEquipmentModel}})();
+const {classStyles,applyClassPose}=(()=>{const s = (tempo, stance, attack, special, defend, ultimate, victory) => ({ tempo, stance, attack, special, defend, ultimate, victory });
+const classStyles = {
+    "Paladín": s(.9, .08, [-1.7, -.3, .2, .1, -.4, 0], [-2.6, -2.6, .2, -.15, 0, .1], [-.9, -1.3, .1, .1, .3, 0], [-3, -1.2, .3, -.25, 0, .35], [-3, -.2, .1, -.05, 0, 0]),
+    "Berserker": s(1.3, .2, [-2.4, -.5, .5, .35, -.7, 0], [-2, -2, .9, .25, 6.28, 0], [-.8, -.8, .6, .3, 0, 0], [-2.8, -2.8, .7, .5, 0, .7], [-2.6, -2.6, 1, -.3, 0, .2]),
+    "Guardián": s(.75, .24, [-1.2, -.8, .15, .15, -.25, 0], [-.4, -1.6, .1, .4, .2, 0], [-.3, -1.5, .05, .25, .45, 0], [-1.5, -1.5, .8, -.2, 0, .2], [-.3, -1.8, .2, 0, 0, 0]),
+    "Asesino": s(1.6, .3, [-1.3, -1.3, -.2, .45, -.5, 0], [-2.2, -2.2, -.35, .6, 6.28, .3], [.3, .3, .2, .4, .6, 0], [-2.8, -2.8, -.4, .7, 12.56, .5], [-.2, -1.6, -.3, .1, .4, 0]),
+    "Duelista": s(1.4, .14, [-1.55, .5, .15, .15, -.6, 0], [-1.6, .8, .3, .3, .8, .15], [-1.9, .2, -.3, -.1, .5, 0], [-1.6, -1.6, .2, .3, 6.28, .25], [-2.9, .4, .5, .2, -.3, 0]),
+    "Explorador": s(1.2, .12, [-1.55, -1.55, 0, 0, -.5, 0], [-2.1, -2.1, .1, -.3, -.5, .2], [.2, -.6, .4, .2, .9, 0], [-2.6, -2.6, .2, -.45, 0, .4], [-.4, -2.9, .3, 0, 0, .1]),
+    "Elementalista": s(1, .1, [-1.4, -.6, .3, 0, -.2, 0], [-1.6, -1.6, .6, .1, 0, 0], [-1.1, -1.1, -.4, .1, 0, 0], [-2.9, -2.9, .8, -.3, 0, .45], [-2.2, -2.2, .9, -.1, 6.28, 0]),
+    "Brujo": s(.85, .18, [-1.2, .2, .2, .2, -.35, 0], [-.7, -1.8, .5, .35, .3, 0], [-1.3, -1.3, -.5, .3, 0, 0], [-.9, -.9, 1.3, -.4, 0, .3], [-.3, -1.5, .6, -.15, .3, 0]),
+    "Chamán": s(1, .2, [-1.8, -.2, .35, .25, -.3, 0], [-.3, -.3, .9, .5, 0, .2], [-1, -1, .5, .35, 0, 0], [-2.7, -2.7, .5, .4, 6.28, .3], [-2.4, -.8, .7, 0, 0, .25]),
+    "Arcanista": s(1.1, .04, [-1.6, -.9, .1, -.05, -.15, 0], [-2, -.8, .7, -.1, .5, .15], [-1.5, -1.5, .35, 0, 0, .1], [-3.1, -3.1, .35, -.35, 12.56, .5], [-1.5, -2.8, .4, -.1, 0, .3]),
+    "Clérigo": s(.8, .06, [-1.3, -.4, .15, .05, -.2, 0], [-1.9, -1.9, -.3, .2, 0, 0], [-1.2, -1.2, -.55, .15, 0, 0], [-2.8, -2.8, 1, -.25, 0, .3], [-2, -2, -.2, -.1, 0, 0]),
+    "Inquisidor": s(1.05, .16, [-2.1, -.3, .1, .3, -.5, 0], [-1.6, -.2, .05, .15, -.8, .1], [-.7, -1.4, 0, .1, .25, 0], [-3, -2, .3, .45, 0, .5], [-1.6, 0, 0, -.05, 0, 0]),
+    "Oráculo": s(.7, .02, [-1.1, -1.1, .5, -.1, 0, 0], [-1.8, -1.8, 1.1, -.2, 0, .2], [-.9, -.9, -.6, 0, 0, .15], [-2.5, -2.5, 1.4, -.35, 6.28, .6], [-1.2, -1.2, 1.2, -.2, 0, .2]),
+};
+/** `t` = segundos desde que empezó la acción. */
+function applyClassPose(rig, cls, action, t, gear = {}) {
+    const b = rig.bones, st = classStyles[cls], w = gear.weapon ?? "";
+    Object.values(b).forEach(x => x.rotation.set(0, 0, 0));
+    b.hips.position.y = .88;
+    b.hips.rotation.y = 0;
+    const arm = (rx, lx, open) => {
+        b.upper_arm_R.rotation.set(rx, 0, open);
+        b.upper_arm_L.rotation.set(lx, 0, -open);
+    };
+    const legs = (x) => { b.thigh_L.rotation.x = x; b.thigh_R.rotation.x = -x; };
+    b.thigh_L.rotation.z = -st.stance * .5;
+    b.thigh_R.rotation.z = st.stance * .5;
+    if (action === "idle") {
+        const v = Math.sin(t * 2.4 * st.tempo);
+        b.spine.rotation.x = st.stance * .1;
+        arm(-st.stance, -st.stance, .05 + v * .03);
+        b.hips.position.y += v * .015;
+    }
+    else if (action === "walk" || action === "run") {
+        const run = action === "run", f = t * (run ? 10 : 6.5), v = Math.sin(f);
+        legs(v * (run ? .7 : .45));
+        arm(-v * (run ? .55 : .3), v * (run ? .55 : .3), .08);
+        b.forearm_R.rotation.x = b.forearm_L.rotation.x = run ? -.9 : -.2;
+        b.spine.rotation.set(run ? .09 : .02, v * .05, 0);
+        b.head.rotation.y = -v * .04;
+        b.hips.position.y += Math.abs(v) * (run ? .05 : .025);
+        b.calf_L.rotation.x = Math.max(0, Math.cos(f)) * (run ? .9 : .45);
+        b.calf_R.rotation.x = Math.max(0, -Math.cos(f)) * (run ? .9 : .45);
+    }
+    else if (action === "hit") {
+        const k = Math.sin(Math.min(t / .4, 1) * Math.PI);
+        b.spine.rotation.x = -.45 * k;
+        b.head.rotation.x = -.3 * k;
+        arm(.3 * k, .3 * k, .4 * k);
+    }
+    else if (action === "defeat") {
+        const k = Math.min(t / .9, 1);
+        b.hips.position.y = .88 - .62 * k;
+        b.hips.rotation.x = -1.4 * k;
+        arm(-.3 * k, -.3 * k, 1 * k);
+        b.head.rotation.z = .4 * k;
+    }
+    else {
+        const dur = { attack: .6, special: 1, defend: .3, ultimate: 1.8, victory: .8 }[action] / st.tempo;
+        const p = Math.min(t / dur, 1), hold = action === "defend" || action === "victory";
+        const k = hold ? p : action === "attack" ? (p < .3 ? -.35 * Math.sin(p / .3 * Math.PI) : Math.sin((p - .3) / .7 * Math.PI)) : Math.sin(p * Math.PI);
+        let [r, l, open, tx, ty, jump] = st[action];
+        // El arma manda sobre los brazos; la clase conserva torso, giro y salto.
+        if (action === "attack" || action === "special") {
+            if (w === "bow" || w === "crossbow") {
+                r = w === "bow" ? -1.5 : -1.4;
+                l = -1.55;
+                open = w === "bow" ? .05 : -.25;
+                ty = -.6;
+            }
+            else if (["greatsword", "warhammer", "staff"].includes(w)) {
+                l = r;
+                open = -.3;
+            }
+            else if (w === "dual_axes" || w === "daggers") {
+                l = r * (action === "attack" ? Math.abs(Math.sin(p * 9)) : 1);
+            }
+        }
+        if (action === "attack" && !["bow", "crossbow", "staff", "orb", "wand_book", "totem"].includes(w)) {
+            const c = gear.combo ?? 0;
+            if (c === 0) {
+                ty = -.9;
+                open = .6;
+            }
+            else if (c === 1) {
+                ty = .9;
+                open = -.4;
+            }
+            else {
+                r = -2.9;
+                tx = .4;
+                jump = .4;
+            }
+        }
+        if (action === "defend" && gear.offhand !== "shield") {
+            l = r = Math.max(r, -1.2);
+        } // sin escudo: parada/guardia
+        if (action === "defend" && gear.offhand === "shield") {
+            l = -1.5;
+            open = .05;
+        }
+        arm(r * k, l * k, open * k);
+        b.spine.rotation.set(tx * k, 0, 0);
+        b.hips.rotation.y = Math.abs(ty) > 3 ? ty * p : ty * k;
+        b.hips.position.y += jump * k;
+    }
+}
+
+return {classStyles,applyClassPose}})();
+
+const $=id=>document.getElementById(id);
+const RACES={elf:["Elfo",.92,1.08,.92],human:["Humano",1,1,1],orc:["Orco",1.18,1.05,1.12],dwarf:["Enano",1.15,.78,1.1]};
+const HEAD={elf:[.34,.4,.3],human:[.34,.4,.3],orc:[.43,.4,.36],dwarf:[.36,.36,.31]};
+const NONE=["","— Ninguno —"];
+const weapons=[NONE,...equipmentCatalog.filter(a=>a.kind==="weapon"&&a.id!=="shield").map(a=>[a.id,a.name])];
+const SLOTS={weapon:["Arma",weapons],offhand:["Escudo",[NONE,["shield","Escudo"]]]};
+[["helm","Casco"],["chest","Pecho"],["shoulders","Hombros"],["bracers","Brazales"],["gloves","Guantes"],["belt","Cintura"],["legs","Piernas"],["boots","Botas"],["cloak","Capa"]].forEach(([id,n])=>SLOTS[id]=[n,[NONE,[id,equipmentCatalog.find(a=>a.id===id)?.name||n]]]);
+const TWO=["greatsword","warhammer","bow","crossbow","staff","dual_axes","daggers","wand_book"];
+const KEY="asteria-visual-v1";
+const full=()=>({weapon:"sword_royal",offhand:"shield",helm:"helm",chest:"chest",shoulders:"shoulders",bracers:"bracers",gloves:"gloves",belt:"belt",legs:"legs",boots:"boots",cloak:"cloak"});
+let save={race:"human",cls:"Paladín",gear:{}};
+try{Object.assign(save,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!RACES[save.race])save.race="human"; if(!classStyles[save.cls])save.cls="Paladín";
+const CW={"Paladín":["sword_royal","mace","warhammer"],"Berserker":["dual_axes","greatsword","axe"],"Guardián":["sword_royal","axe","mace"],"Asesino":["daggers"],"Duelista":["sword_royal","daggers"],"Explorador":["bow","crossbow"],"Elementalista":["staff","orb"],"Brujo":["wand_book","staff"],"Chamán":["totem","mace","axe"],"Arcanista":["orb","wand_book","staff"],"Clérigo":["mace","staff"],"Inquisidor":["warhammer","mace","crossbow"],"Oráculo":["orb","staff"]};
+const SHIELD=["Paladín","Guardián","Clérigo","Inquisidor","Chamán"];
+function gear(){const k=save.race+"-"+save.cls,g=save.gear[k]||(save.gear[k]={...full(),...save.gear[save.race]});
+  if(g.weapon&&!CW[save.cls].includes(g.weapon))g.weapon=CW[save.cls][0];if(!SHIELD.includes(save.cls))g.offhand="";return g}
+
+const view=$("view"),renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color("#91a9a0");scene.fog=new THREE.Fog("#91a9a0",28,60);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,200);let zoom=4,goal=4,yaw=Math.PI/4,frames=0;const cfg={res:1,skip:0,fps:60,view:60,line:1,filter:0,show:0,skills:4,scale:100,alpha:90,pos:{}};try{Object.assign(cfg,JSON.parse(localStorage.getItem("asteria-ajustes")))}catch(e){}
+const size=keep=>{const w=innerWidth,h=innerHeight,a=w/h,v=Math.max(zoom,zoom*.8/a);if(keep!==true)renderer.setSize(w,h);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()};
+addEventListener("resize",size);size();
+scene.add(new THREE.HemisphereLight(0xe5f3ff,0x53634b,2));
+const sun=new THREE.DirectionalLight(0xffedc8,1.8);sun.position.set(12,25,8);sun.castShadow=true;scene.add(sun);
+
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const HILLS=[[-44,-18,11,4],[-28,-50,9,3],[28,-50,11,5],[50,-22,9,4],[22,50,10,3],[-16,44,9,3]],BR=[[-21,-35,.5],[16,-36,.2],[-31,4,.5],[29,-12,.2]];
+function h(x,z){let y=0;for(const[a,b,r,k]of HILLS){const d=Math.hypot(x-a,z-b);if(d<r)y+=k*(1+Math.cos(d/r*Math.PI))/2}
+  for(const[a,b,ry]of BR){const dx=x-a,dz=z-b,u=dx*Math.cos(ry)-dz*Math.sin(ry),v=dx*Math.sin(ry)+dz*Math.cos(ry);if(Math.abs(u)<4&&Math.abs(v)<1.4)y+=.9*Math.cos(u/4*Math.PI/2)}return y}
+const cv=document.createElement("canvas");cv.width=cv.height=512;const c=cv.getContext("2d"),P=v=>(v+60)*512/120;
+const biome=(x,z)=>{const nx=x+Math.sin(z*.23)*4+Math.sin(z*.7),nz=z+Math.sin(x*.19)*4;return nz<0?(nx<0?0:1):(nx<0?2:3)};
+const COL=[["#4f8a3c","#5c9a43","#467d37"],["#e4eef6","#d3e3f0","#f4f8fb"],["#453c3c","#51464a","#3a3234"],["#dcb570","#e6c482","#d0a762"]];
+for(let i=0;i<512;i+=4)for(let j=0;j<512;j+=4){c.fillStyle=COL[biome(i*120/512-60,j*120/512-60)][rnd()*3|0];c.fillRect(i,j,4,4)}
+const line=(pts,w,col)=>{c.strokeStyle=col;c.lineWidth=w*512/120;c.lineCap=c.lineJoin="round";c.beginPath();pts.forEach(([x,z],i)=>c[i?"lineTo":"moveTo"](P(x),P(z)));c.stroke()};
+const RIVERS=[[[-4,-60],[-14,-42],[-17,-26],[-26,-10],[-34,0]],[[10,-60],[14,-40],[22,-22],[36,-8],[60,-4]]];
+line(RIVERS[0],5,"#3f7fc0");line(RIVERS[1],5,"#8fc4e8");
+[[[-34,0],[-28,14],[-36,26],[-26,42],[-30,60]],[[-60,16],[-46,22],[-36,26]],[[-28,14],[-14,30],[-12,52]]].forEach(l=>{line(l,3.5,"#c8401c");line(l,1.6,"#ffb02e")});
+[[[-46,-42],[-30,-28],[-14,-14],[0,0]],[[44,41],[30,28],[14,14],[0,0]],[[42,-40],[24,-24],[0,0]],[[-46,41],[-22,22],[0,0]]].forEach(l=>line(l,3,"#a98a5c"));
+[[30,48],[50,18]].forEach(([x,z])=>{c.fillStyle="#3fa7b5";c.beginPath();c.ellipse(P(x),P(z),24,16,0,0,7);c.fill()});
+const oct=r=>Array.from({length:8},(_,i)=>{const a=(i+.5)*Math.PI/4;return[Math.cos(a)*r,Math.sin(a)*r]});
+[[19,"#8d8a80"],[12,"#a7a295"]].forEach(([r,col])=>{c.fillStyle=col;c.beginPath();oct(r).forEach(([x,z])=>c.lineTo(P(x),P(z)));c.fill()});
+c.strokeStyle="#0003";c.lineWidth=1;for(let i=P(-17);i<P(17);i+=7){c.beginPath();c.moveTo(i,P(-12));c.lineTo(i,P(12));c.moveTo(P(-12),i);c.lineTo(P(12),i);c.stroke()}
+const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;
+const mat=col=>new THREE.MeshLambertMaterial({color:col});
+const add=(geo,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y+h(x,z),z);o.rotation.y=ry;scene.add(o);return o};
+const land=new THREE.PlaneGeometry(120,120,120,120);land.rotateX(-Math.PI/2);{const q=land.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i);let y=0;for(const[a,b,r,k]of HILLS){const d=Math.hypot(x-a,z-b);if(d<r)y+=k*(1+Math.cos(d/r*Math.PI))/2}q.setY(i,y)}land.computeVertexNormals()}
+scene.add(new THREE.Mesh(land,new THREE.MeshLambertMaterial({map:tex})));
+const inst=(geo,col,list)=>{const m=new THREE.InstancedMesh(geo,mat(col),list.length),d=new THREE.Object3D();list.forEach(([x,y,z,k=1],i)=>{d.position.set(x,y*k+h(x,z),z);d.scale.setScalar(k);d.rotation.y=i;d.updateMatrix();m.setMatrixAt(i,d.matrix)});scene.add(m)};
+const solids=[],CAMPS=[[-46,-42],[44,41],[42,-40],[-46,41]];
+const near=(x,z,l,d)=>l.some((p,i)=>{if(!i)return false;const[a,b]=l[i-1],dx=p[0]-a,dz=p[1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a-dx*t,z-b-dz*t)<d});
+const flora=[[],[],[],[]],rocks=[[],[],[],[]];
+for(let i=0;i<750;i++){const x=rnd()*118-59,z=rnd()*118-59,k=.7+rnd()*.7;
+  if(Math.hypot(x,z)<23||CAMPS.some(([a,b])=>Math.hypot(x-a,z-b)<11)||RIVERS.some(l=>near(x,z,l,4))||Math.abs(Math.abs(x)-Math.abs(z))<3)continue;
+  const q=biome(x,z);if(rnd()<.25)rocks[q].push([x,.3,z,k]);else if(q<2||rnd()<.3){flora[q].push([x,0,z,k]);solids.push([x,z,.5*k])}}
+const up=(l,y)=>l.map(([x,,z,k])=>[x,y,z,k]);
+const trunk=new THREE.CylinderGeometry(.18,.26,1.4,5),leaf=new THREE.ConeGeometry(1.2,2.4,7);
+[0,1].forEach(q=>{inst(trunk,"#6b4a2e",up(flora[q],.7));inst(leaf,q?"#2f6b55":"#2f6e2c",up(flora[q],2.2));inst(leaf.clone().scale(.7,.7,.7),q?"#eef6fb":"#47933a",up(flora[q],3.3))});
+inst(new THREE.CylinderGeometry(.06,.28,2.4,4),"#2a2120",up(flora[2],1.2));
+inst(new THREE.CapsuleGeometry(.3,1.3,2,6),"#4d8a45",up(flora[3],.9));
+["#8c8f86","#aebfd0","#2b2628","#b98a52"].forEach((col,q)=>inst(new THREE.DodecahedronGeometry(.6),col,rocks[q]));
+const fire=[],posts=[],stone=[],caps=[],stakes=[];
+[19,12].forEach(r=>oct(r).forEach(([x,z],i,a)=>{const[u,w]=a[(i+1)%8];stone.push([x,2,z,1.25]);caps.push([x,5.6,z,1]);solids.push([x,z,1.5]);
+  const n=r>15?11:7;for(let k=1;k<n;k++){const t=k/n;if(Math.abs(t-.5)<.18)continue;const X=x+(u-x)*t,Z=z+(w-z)*t;stone.push([X,1,Z,.8]);solids.push([X,Z,.8])}}));
+oct(15.5).forEach(([x,z])=>{posts.push([x,.8,z]);fire.push([x,1.9,z])});
+CAMPS.slice(0,2).forEach(([x,z],n)=>{for(let i=0;i<48;i++){const a=i*Math.PI/24,d=Math.atan2(-z,-x);if(Math.cos(a-d)>.92)continue;const X=x+Math.cos(a)*9,Z=z+Math.sin(a)*9;stakes.push([X,1,Z]);solids.push([X,Z,.6])}
+  fire.push([x,.5,z]);[[-4,-4],[4,-4],[-5,2],[3,5]].forEach(([a,b])=>{add(new THREE.ConeGeometry(1.8,2.2,n?8:4),mat(n?"#7a4a32":"#d8c8a0"),x+a,1.1,z+b);solids.push([x+a,z+b,1.4])});
+  add(new THREE.TorusGeometry(1.2,.2,6,16),new THREE.MeshBasicMaterial({color:n?"#5dff8a":"#5ab4ff"}),x,1.8,z-6,.6)});
+inst(new THREE.BoxGeometry(2,2.6,2),"#8f8b7e",stone.map(([x,y,z,k])=>[x,1.3,z,k]));
+inst(new THREE.ConeGeometry(1.5,1.6,8),"#6d3b30",caps);
+inst(new THREE.CylinderGeometry(.22,.28,2,6),"#7a5635",stakes);
+inst(new THREE.CylinderGeometry(.12,.16,1.6,5),"#4a3526",posts);
+const flames=fire.map(([x,y,z])=>add(new THREE.ConeGeometry(.28,.8,5),new THREE.MeshBasicMaterial({color:"#ffa628"}),x,y,z));
+BR.forEach(([x,z,ry])=>{for(let u=-4;u<=4;u+=.8){const px=x+u*Math.cos(ry),pz=z-u*Math.sin(ry),y=h(px,pz);
+  for(const[dy,v,w,ht,col]of[[0,0,2.8,.2,"#8b6540"],[.6,1.35,.14,.9,"#5d4028"],[.6,-1.35,.14,.9,"#5d4028"]]){const o=new THREE.Mesh(new THREE.BoxGeometry(v?w:.75,ht,v?w:w),mat(col));o.position.set(px+v*Math.sin(ry),y+dy,pz+v*Math.cos(ry));o.rotation.y=ry;scene.add(o)}}});
+const CAVE=[-52,-4],roofs=[];
+for(let i=0;i<15;i++){const g=i/15*Math.PI*2;if(Math.cos(g)>.7)continue;const x=CAVE[0]+Math.cos(g)*5,z=CAVE[1]+Math.sin(g)*5;add(new THREE.DodecahedronGeometry(1.6),mat("#6f6a66"),x,1,z,i);solids.push([x,z,1.2])}
+const lid=add(new THREE.SphereGeometry(6,9,5,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:"#5b5652",flatShading:true,transparent:true,side:THREE.DoubleSide}),CAVE[0],1.2,CAVE[1]);lid.scale.y=.6;roofs.push(lid);
+[[-2,-2],[-3,1],[0,-3],[-1,3]].forEach(([u,v])=>add(new THREE.OctahedronGeometry(.6),new THREE.MeshBasicMaterial({color:"#6ff0ff"}),CAVE[0]+u,.6,CAVE[1]+v).scale.y=1.8);
+[[-22,-52],[20,-50],[36,-22]].forEach(([x,z])=>{for(let i=0;i<5;i++){add(new THREE.CylinderGeometry(.4,.5,1+rnd()*3,7),mat("#b5b7ad"),x+i*1.4,1,z+(i%2)*2);solids.push([x+i*1.4,z+(i%2)*2,.6])}});
+add(new THREE.ConeGeometry(7,8,9,1,true),mat("#2b2426"),-50,4,10);solids.push([-50,10,6]);add(new THREE.CircleGeometry(1.3,9),new THREE.MeshBasicMaterial({color:"#ff6a1f"}),-50,7,10).rotation.x=-Math.PI/2;
+const beast=(body,belly,wings)=>{const g=new THREE.Group(),m=mat(body),n=mat(belly),p=(geo,mm,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.rotation.set(rx,0,rz);g.add(o);return o};
+  p(new THREE.SphereGeometry(1,9,7),m,0,1.4,0).scale.set(.9,.9,1.5);p(new THREE.SphereGeometry(.7,8,6),n,0,1.2,.5);p(new THREE.SphereGeometry(.6,8,6),m,0,2.3,1.6);p(new THREE.ConeGeometry(.35,.9,6),m,0,2.2,2.3,Math.PI/2);p(new THREE.ConeGeometry(.35,2.4,6),m,0,1.4,-2.2,-Math.PI/2);
+  for(const x of[-1,1]){p(new THREE.ConeGeometry(.15,.6,5),n,x*.3,2.95,1.5);for(const z of[-.8,.8])p(new THREE.CylinderGeometry(.22,.18,1.2,6),m,x*.6,.6,z);if(wings)p(new THREE.ConeGeometry(1.6,3.2,3),n,x*2.1,2.6,-.2,0,x*-1.3).scale.z=.12}
+  scene.add(g);return g};
+const drop=o=>{o.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});o.removeFromParent()};
+let hero,pieces=[];
+function put(bone,obj,pos,scale,rot){obj.position.set(...pos);obj.scale.set(...scale);if(rot)obj.rotation.set(...rot);obj.traverse(m=>{if(m.isMesh)m.castShadow=true});bone.add(obj);outline(obj);pieces.push(obj)}
+const make=id=>(equipmentCatalog.find(a=>a.id===id)?.kind!=="weapon"&&id!=="shield")?gearModel(id):createEquipmentModel(equipmentCatalog.find(a=>a.id===id)||{id,kind:"armor",color:"#8d3333"});
+
+const PAL={"Paladín":["#e8e4d8","#e0ac2b"],"Berserker":["#8c2f25","#c9c2b4"],"Guardián":["#41668f","#c7d2dc"],"Asesino":["#2b2a38","#a8324a"],"Duelista":["#7a2448","#e3c46a"],"Explorador":["#3f6b35","#b98a4a"],"Elementalista":["#1f6f8b","#ff8a2a"],"Brujo":["#4a2670","#7dff7a"],"Chamán":["#8a5a2b","#38c7b0"],"Arcanista":["#32409c","#8fd8ff"],"Clérigo":["#f1ead6","#4d8fd1"],"Inquisidor":["#3a1f1f","#d93a2b"],"Oráculo":["#5d4a8a","#ffd76a"]};
+function outline(o){const list=[];o.traverse(m=>{if(m.isMesh&&!m.userData.o&&!m.material.transparent&&m.material.side!==THREE.DoubleSide)list.push(m)});
+  list.forEach(m=>{const e=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:"#15100c",side:THREE.BackSide}));e.scale.setScalar(1.09);e.userData.o=1;m.userData.o=1;m.add(e)})}
+function gearModel(id){
+  const [main,trim]=PAL[save.cls],g=new THREE.Group(),lam=c=>new THREE.MeshLambertMaterial({color:c});
+  const p=(to,geo,c,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,lam(c));o.position.set(x,y,z);to.add(o);return o};
+  const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,10),box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),ball=(r,t=Math.PI)=>new THREE.SphereGeometry(r,10,7,0,Math.PI*2,0,t);
+  const ring=(to,r,t,y)=>p(to,new THREE.TorusGeometry(r,t,5,16),trim,0,y).rotation.x=Math.PI/2;
+  if(id==="helm"&&["Elementalista","Brujo","Arcanista","Oráculo"].includes(save.cls)){p(g,cyl(.8,.8,.07),main,0,.12);p(g,new THREE.ConeGeometry(.48,1.1,9),main,0,.68,-.06).rotation.x=-.18;ring(g,.46,.06,.22)}
+  else if(id==="helm"&&["Asesino","Duelista","Explorador"].includes(save.cls)){const c=p(g,new THREE.SphereGeometry(.55,10,8,Math.PI*.85,Math.PI*1.3,0,Math.PI*.7),main,0,-.05,-.02);c.material.side=THREE.DoubleSide;p(g,new THREE.ConeGeometry(.2,.45,6),main,0,.3,-.45).rotation.x=-1.9}
+  else if(id==="helm"&&save.cls==="Chamán"){p(g,ball(.48,Math.PI*.4),main);for(const x of[-.48,.48])p(g,new THREE.ConeGeometry(.12,.7,6),"#eee0bd",x,.38).rotation.z=-x*1.4}
+  else if(id==="helm"){p(g,ball(.48,Math.PI*.42),main);ring(g,.46,.045,.13);p(g,box(.09,.22,.7),trim,0,.48);for(const x of[-.42,.42])p(g,box(.08,.34,.26),main,x,-.02,.06)}
+  else if(id==="chest"){p(g,cyl(.47,.33,.82),main,0,.05).scale.z=.52;for(const y of[.46,-.36])ring(g,y>0?.44:.33,.04,y);g.children.slice(1).forEach(r=>r.scale.y=.52);p(g,new THREE.OctahedronGeometry(.15),trim,0,.12,.26).scale.z=.4}
+  else if(["shoulders","legs","boots"].includes(id))for(const d of[-1,1]){const h=new THREE.Group();g.add(h);
+    if(id==="shoulders"){p(h,ball(.3,Math.PI*.55),main,d*.05).scale.set(1.1,.85,1);ring(h,.3,.04,-.03);p(h,new THREE.ConeGeometry(.08,.24,6),trim,d*.1,.3).rotation.z=-d*.5}
+    if(id==="legs"){p(h,cyl(.21,.16,.8),main);p(h,ball(.14),trim,0,-.4,.1)}
+    if(id==="boots"){p(h,cyl(.21,.19,.36),main,0,.07,-.08);p(h,ball(.23,Math.PI/2),main,0,-.1,.14).scale.set(1,.95,1.5);p(h,box(.45,.08,.66),"#3a281a",0,-.13,.06);ring(h,.22,.045,.25);h.children[h.children.length-1].position.z=-.08}}
+  else if(id==="gloves"){p(g,ball(.2),main);p(g,cyl(.22,.15,.26),trim,0,.2)}
+  else if(id==="bracers"){p(g,cyl(.2,.15,.6),main);for(const y of[-.28,.28])ring(g,y>0?.2:.16,.035,y)}
+  else if(id==="belt"){p(g,box(1,.17,.14),"#5a3b22");p(g,box(.24,.24,.08),trim,0,0,.1);for(const x of[-.34,.34])p(g,box(.17,.24,.16),"#7a5334",x,-.12,.06)}
+  else{const c=p(g,new THREE.CylinderGeometry(.36,.62,1.45,12,1,true,Math.PI/2,Math.PI),main);c.material.side=THREE.DoubleSide;p(g,box(.74,.1,.14),trim,0,.7,0)}
+  return g}
+function dress(){
+  pieces.forEach(drop);pieces=[];
+  const g=gear(),b=hero.bones,hs=HEAD[save.race],thick=save.race==="orc"?1.3:1,H=Math.PI/2;
+  if(g.helm)put(b.head,make("helm"),[0,.14,0],[hs[0]*2.4,hs[1]*2.3,hs[2]*2.5]);
+  if(g.chest)put(b.spine,make("chest"),[0,.3,0],[.87,.62,1.14]);
+  if(g.belt)put(b.spine,make("belt"),[0,-.09,.2],[.78,1,1]);
+  if(g.cloak)put(b.spine,make("cloak"),[0,-.06,-.37],[.95,.95,.3]);
+  const pair=(id,bone,pos,sc)=>{if(!g[id])return;const m=make(id),parts=[...m.children];parts.forEach((c,i)=>put(b[bone+(i?"_R":"_L")],c,pos,sc))};
+  pair("shoulders","shoulder",[0,.04,0],[.72,.8,.85]);
+  pair("legs","thigh",[0,-.22,0],[.95*thick,.55,.95*thick]);
+  pair("boots","foot",[0,0,.07],[.72,.75,.68]);
+  for(const s of ["_L","_R"]){
+    if(g.gloves)put(b["hand"+s],make("gloves"),[0,.01,0],[.75,.34,.8]);
+    if(g.bracers)put(b["forearm"+s],make("bracers"),[0,-.2,0],[1,.55,1]);
+  }
+  const w=g.weapon,S=[.6,.6,.6];
+  if(w==="bow")put(b.hand_L,make(w),[0,0,.04],S,[H,0,0]);
+  else if(w==="staff")put(b.hand_R,make(w),[.04,.15,.08],[.7,.7,.7]);
+  else if(w==="dual_axes"||w==="daggers")for(const s of ["_L","_R"])put(b["hand"+s],make(w==="daggers"?w:"axe"),[0,0,.08],S,[H,0,0]);
+  else if(w==="wand_book"){const m=make(w),book=m.children[2];put(b.hand_L,book,[0,-.05,.14],S,[-.5,0,0]);put(b.hand_R,m,[0,0,.08],S,[H,0,0])}
+  else if(w)put(b.hand_R,make(w),[0,0,w==="crossbow"?.15:.09],S,[H,0,0]);
+  if(g.offhand&&!TWO.includes(w))put(b.hand_L,make("shield"),[-.08,.02,.14],[.62,.62,.62],[H,0,0]);
+}
+
+function n64(r,race,tint){
+  const b=r.bones,hs=HEAD[race],lam=col=>new THREE.MeshLambertMaterial({color:col});
+  const skin=b.hand_R.children.find(o=>o.isMesh).material.color,cloth=tint||b.spine.children.find(o=>o.isMesh).material.color;
+  if(tint)cloth.set(tint);
+  const put2=(bone,geo,col,x,y,z)=>{const o=new THREE.Mesh(geo,lam(col));o.position.set(x,y,z);bone.add(o);return o};
+  [...b.head.children].forEach(o=>{if(o.isMesh&&o.geometry.parameters.width===.075){o.removeFromParent();o.geometry.dispose()}});
+  for(const x of[-.12,.12]){put2(b.head,new THREE.SphereGeometry(.07,8,6),"#f6f1e6",x,.15,hs[2]*.88).scale.set(1,.85,.55);put2(b.head,new THREE.SphereGeometry(.033,6,5),race==="orc"?"#a3261c":"#2b4a6b",x,.145,hs[2]*.88+.045);put2(b.head,new THREE.BoxGeometry(.14,.035,.04),"#3a2a1c",x,.24,hs[2]*.93).rotation.z=x>0?.2:-.2}
+  put2(b.head,new THREE.ConeGeometry(.055,.16,5),skin,0,.06,hs[2]+.03).rotation.x=Math.PI/2;
+  put2(b.spine,new THREE.CylinderGeometry(.32,.47,.36,9,1,true),cloth,0,-.24,0).material.side=THREE.DoubleSide;
+  for(const s of["_L","_R"]){
+    put2(b["forearm"+s],new THREE.CylinderGeometry(.14,.18,.24,8),"#7a5334",0,-.26,0);
+    put2(b["calf"+s],new THREE.CylinderGeometry(.19,.15,.24,8),"#5d3f28",0,-.24,0);
+    put2(b["hand"+s],new THREE.SphereGeometry(.11,7,5),skin,0,-.02,0)}
+
+  const slim=(k)=>{for(const n of["upper_arm","forearm","thigh","calf"])for(const d of["_L","_R"])b[n+d].children.filter(o=>o.isMesh).forEach(o=>o.scale.set(k,1,k))};
+  const H=(geo,col,x,y,z,rx=0,rz=0)=>{const o=put2(b.head,geo,col,x,y,z);o.rotation.set(rx,0,rz);return o};
+  if(race==="elf"){slim(.84);
+    H(new THREE.CylinderGeometry(.24,.13,.72,8),"#e6e2d3",0,-.02,-.27,.12).scale.z=.55;
+    H(new THREE.TorusGeometry(.34,.022,5,20),"#b8c6d8",0,.33,0,Math.PI/2).scale.y=.9;
+    H(new THREE.OctahedronGeometry(.06),"#8a6be0",0,.33,.31)}
+  if(race==="orc"){slim(1.28);
+    for(const[d,x]of[["_L",-.49],["_R",.49]])b["shoulder"+d].position.x=x;
+    put2(b.spine,new THREE.SphereGeometry(.46,9,7),skin,0,.46,-.02).scale.set(1,.6,.62);
+    H(new THREE.ConeGeometry(.12,.42,7),"#241c18",0,.66,-.08,-.35);
+    H(new THREE.BoxGeometry(.5,.05,.04),"#8e2f24",0,.31,.34)}
+  if(race==="human"){slim(1.08);
+    H(new THREE.SphereGeometry(.2,9,6),"#62452e",0,-.07,.17).scale.set(1.25,.6,.8);
+    H(new THREE.BoxGeometry(.2,.04,.04),"#62452e",0,.005,.31);
+    for(const x of[-.3,.3])H(new THREE.BoxGeometry(.07,.24,.16),"#62452e",x,.1,.05);
+    H(new THREE.SphereGeometry(.13,8,6),"#62452e",.1,.45,.18,0,-.4).scale.set(1.6,.6,1);
+    put2(b.spine,new THREE.BoxGeometry(.34,.78,.03),"#2f4f8f",0,.02,.25);
+    put2(b.spine,new THREE.OctahedronGeometry(.11),"#d6b66d",0,.22,.28).scale.z=.35}
+  if(race==="dwarf"){slim(1.22);
+    put2(b.spine,new THREE.SphereGeometry(.4,10,8),cloth,0,.1,.04).scale.set(1,.85,.72);
+    for(const x of[-.17,.17]){H(new THREE.CylinderGeometry(.075,.04,.5,6),"#a8582c",x,-.36,.3,0,x*.5);H(new THREE.TorusGeometry(.055,.018,5,10),"#d0ad60",x*1.5,-.55,.3,Math.PI/2);H(new THREE.ConeGeometry(.07,.3,6),"#a8582c",x*.75,-.04,.34,0,x>0?-1.9:1.9)}
+    H(new THREE.SphereGeometry(.08,8,6),skin,0,.06,.34)}
+  r.traverse(o=>{if(o.isMesh){o.material.flatShading=false;o.material.needsUpdate=true}});outline(r);
+}
+function spawn(){
+  const old=hero&&hero.position.clone();if(hero){pieces=[];drop(hero)}
+  hero=createRiggedRaceCharacter(save.race);hero.scale.set(...RACES[save.race].slice(1));
+  hero.position.copy(old||new THREE.Vector3(-42,0,-38));scene.add(hero);n64(hero,save.race,new THREE.Color(PAL[save.cls][0]).lerp(new THREE.Color(PAL[save.cls][1]),.15));dress();
+}
+spawn();
+
+const enemies=[];
+const foe=(name,lv,x,z,race,cls,tint,k=1,hp=100,model)=>{let r=model;if(!r){r=createRiggedRaceCharacter(race);n64(r,race,tint&&new THREE.Color(tint));scene.add(r)}r.position.set(x,0,z);r.scale.setScalar(k);enemies.push({name,lv,r,cls,hp,max:hp,act:"idle",t:0,beast:!!model})};
+[[-30,-20],[-22,-44],[-44,-14]].forEach(([x,z])=>foe("Orco explorador",10,x,z,"orc","Explorador"));
+[[26,-30],[34,-46],[48,-30]].forEach(([x,z],i)=>foe("Guerrero de escarcha",60+i*2,x,z,"dwarf","Guardián","#8fb6d8",1.1));
+[[-36,36],[-50,32],[-38,50]].forEach(([x,z],i)=>foe("Guerrero de ceniza",55+i*5,x,z,"orc","Berserker","#2e2a2c",1.1));
+[[24,30],[34,18],[20,46]].forEach(([x,z])=>foe("Merodeador del desierto",50,x,z,"orc","Duelista","#a8703a"));
+foe("Lobo de hielo",70,42,-40,0,"Guardián",0,1.4,400,beast("#dfeaf4","#9fc0dd"));
+foe("Coloso de hierro",70,-46,41,"orc","Berserker","#77797f",2,400);
+foe("Dragón de Asteria",80,0,0,0,"Guardián",0,2,900,beast("#a3301f","#e08a2e",true));
+const pops=[];function pop(at,n){const k=document.createElement("canvas");k.width=128;k.height=64;const q=k.getContext("2d");q.font="bold 44px sans-serif";q.textAlign="center";q.lineWidth=6;q.strokeText(n,64,48);q.fillStyle="#ffe14a";q.fillText(n,64,48);const o=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false}));o.scale.set(2,1,1);o.position.set(at.x,at.y+2.6,at.z);o.userData.t=now;scene.add(o);pops.push(o)}
+let combo=2,target=null,nextHit=0,haste=0,action="idle",started=0,now=0;
+const usable=()=>gear().offhand&&!TWO.includes(gear().weapon);
+const DUR={attack:.7,special:1.2,defend:1,ultimate:2,victory:2,hit:.5,defeat:2.5};
+function act(a,power){
+  action=a;started=now;
+  const dmg=power??{attack:25,special:40,ultimate:100}[a];
+  if(dmg)enemies.forEach(e=>{if(e.hp>0&&e.r.position.distanceTo(hero.position)-e.r.scale.x<(["bow","crossbow","staff","wand_book","orb"].includes(gear().weapon)?7:2.8)){
+    hero.rotation.y=Math.atan2(e.r.position.x-hero.position.x,e.r.position.z-hero.position.z);
+    e.hp-=dmg;pop(e.r.position,dmg);e.act=e.hp>0?"hit":"defeat";e.t=now;$("msg").textContent=e.name+" nv. "+e.lv+(e.hp>0?": "+e.hp+" de vida":" derrotado")}});
+}
+const fill=(sel,list,val)=>{sel.innerHTML="";list.forEach(([v,n])=>sel.add(new Option(n,v)));sel.value=val};
+function ui(){
+  fill($("race"),Object.entries(RACES).map(([k,v])=>[k,v[0]]),save.race);
+  fill($("cls"),Object.keys(classStyles).map(c=>[c,c]),save.cls);
+  $("slots").innerHTML="";
+  for(const [k,[n,list]] of Object.entries(SLOTS)){
+    const l=document.createElement("label"),s=document.createElement("select");l.textContent=n;fill(s,k==="weapon"?list.filter(([v])=>!v||CW[save.cls].includes(v)):k==="offhand"&&!SHIELD.includes(save.cls)?[NONE]:list,gear()[k]);
+    s.disabled=k==="offhand"&&TWO.includes(gear().weapon);
+    s.onchange=()=>{gear()[k]=s.value;dress();ui();$("msg").textContent="Cambios sin guardar"};
+    l.appendChild(s);$("slots").appendChild(l);
+  }
+}
+$("race").onchange=e=>{save.race=e.target.value;spawn();ui()};
+$("cls").onchange=e=>{save.cls=e.target.value;target=null;spawn();ui();act("idle")};
+$("toggle").onclick=()=>$("panel").classList.toggle("open");
+
+$("save").onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));$("msg").textContent="Apariencia guardada"}catch(e){$("msg").textContent="No se pudo guardar en este navegador"}};
+ui();
+$("map").onclick=e=>{const m=$("map");if(m.classList.contains("big")){const r=m.getBoundingClientRect();hero.position.set((e.clientX-r.left)/r.width*120-60,0,(e.clientY-r.top)/r.height*120-60)}m.classList.toggle("big")};
+const pad=$("pad"),knob=$("knob"),move={x:0,y:0},keys={};
+const drag=e=>{const r=pad.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1,d=Math.max(1,Math.hypot(x,y));move.x=x/d;move.y=y/d;knob.style.transform="translate("+move.x*32+"px,"+move.y*32+"px)"};
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)};
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)};
+pad.onpointerup=pad.onpointercancel=()=>{move.x=move.y=0;knob.style.transform=""};
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=1);addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
+let last=0;
+function loop(ms){
+  requestAnimationFrame(loop);if(cfg.fps<60&&ms/1000-now<1/cfg.fps-.004)return;now=ms/1000;const dt=Math.min(now-last,.05);last=now;
+  let x=move.x+(keys.d||0)-(keys.a||0),y=move.y+(keys.s||0)-(keys.w||0);const manual=Math.hypot(x,y)>.15;
+  if(!manual&&target&&target.hp>0&&dist(target)>reach(target)-.2){const l=dist(target),dx=(target.r.position.x-hero.position.x)/l,dz=(target.r.position.z-hero.position.z)/l;x=dx*Math.cos(yaw)-dz*Math.sin(yaw);y=dx*Math.sin(yaw)+dz*Math.cos(yaw)}
+  const m=Math.min(1,Math.hypot(x,y));
+  if(m>.15){
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),dx=x*cy+y*sy,dz=y*cy-x*sy,a=Math.atan2(dx,dz),run=m>.7;
+    const turn=Math.atan2(Math.sin(a-hero.rotation.y),Math.cos(a-hero.rotation.y));hero.rotation.y+=turn*Math.min(1,dt*12);hero.position.x+=Math.sin(a)*(run?5:2.2)*dt;hero.position.z+=Math.cos(a)*(run?5:2.2)*dt;
+    for(const[sx,sz,sr]of solids){const ux=hero.position.x-sx,uz=hero.position.z-sz,d=Math.hypot(ux,uz),min=sr+.35;if(d<min&&d>0){hero.position.x=sx+ux/d*min;hero.position.z=sz+uz/d*min}}
+    hero.position.x=Math.max(-59,Math.min(59,hero.position.x));hero.position.z=Math.max(-59,Math.min(59,hero.position.z));
+    action=run?"run":"walk";
+  }else if(action==="walk"||action==="run"||(DUR[action]&&now-started>DUR[action])){action="idle";started=now}
+  fight(manual);
+  applyClassPose(hero,save.cls,action,(now-started)*(action==="attack"?Math.max(1,.75*aspd()/classStyles[save.cls].tempo):1),{weapon:gear().weapon,offhand:usable()?"shield":"",combo});
+  enemies.forEach(e=>{
+    if(e.act!=="idle"&&now-e.t>(e.act==="hit"?.5:4)){if(e.hp<=0)e.hp=e.max;e.act="idle"}
+    if(!e.beast)e.r.position.y=h(e.r.position.x,e.r.position.z);e.r.visible=e.r.position.distanceTo(hero.position)<45;if(!e.r.visible)return;if(e.beast){e.r.rotation.z=e.hp<=0?1.5:0;e.r.position.y=h(e.r.position.x,e.r.position.z)+(e.act==="hit"?.3:Math.sin(now*2)*.06)}else applyClassPose(e.r,e.cls,e.act,e.act==="idle"?now:now-e.t);
+  });
+  hero.position.y=h(hero.position.x,hero.position.z);
+  for(let i=pops.length-1;i>=0;i--){const o=pops[i],k=now-o.userData.t;o.position.y+=dt*1.6;if(k>.8){o.material.map.dispose();o.material.dispose();o.removeFromParent();pops.splice(i,1)}}
+  lid.material.opacity=Math.hypot(hero.position.x-CAVE[0],hero.position.z-CAVE[1])<7?.18:1;
+  scene.background.lerp(new THREE.Color(["#9cc9e0","#c3d6ea","#6a4a48","#e8c796"][biome(hero.position.x,hero.position.z)]),.03);scene.fog.color.copy(scene.background);
+  zoom+=(goal-zoom)*.15;size(true);cam.position.set(hero.position.x+Math.sin(yaw)*17,13+hero.position.y,hero.position.z+Math.cos(yaw)*17);cam.lookAt(hero.position.x,1+hero.position.y,hero.position.z);
+  flames.forEach((f,i)=>f.scale.y=1+Math.sin(now*9+i)*.25);
+  const mc=$("map").getContext("2d");mc.drawImage(cv,0,0,256,256);mc.fillStyle="#f22";mc.fillRect((hero.position.x+60)*256/120-4,(hero.position.z+60)*256/120-4,8,8);
+  $("zone").textContent=Math.hypot(hero.position.x,hero.position.z)<19?"Fortaleza del Dragón":["Bosque de Valdoria","Cumbres Heladas","Tierras de Ceniza","Desierto de Drakhar"][biome(hero.position.x,hero.position.z)];
+  if(++frames%(cfg.skip+1)===0)renderer.render(scene,cam);
+}
+requestAnimationFrame(loop);
+const DATA={"Paladín":"Luz Sagrada:Golpe de luz,Castigo sagrado,Explosión divina,Cólera celestial:dddd|Protección:Escudo bendecido,Aura protectora,Intercepción,Bastión divino:ssms|Justicia:Sentencia,Marca del culpable,Golpe ejecutor,Veredicto final:dodd","Berserker":"Furia:Golpe furioso,Frenesí,Grito de guerra,Furia imparable:dbbb|Destrucción:Quebrantahuesos,Hender armadura,Golpe devastador,Terremoto de guerra:dodc|Supervivencia:Sangre ardiente,Recuperación salvaje,Resistencia desesperada,Último superviviente:bhss","Guardián":"Fortaleza:Muro de escudos,Piel de hierro,Guardia absoluta,Fortaleza viviente:ssss|Protector:Provocación,Interceptar,Protección aliada,Juramento del guardián:cmss|Dominio:Golpe sísmico,Cadena de control,Desafío,Dominio del campo:ccdc","Asesino":"Ejecución:Golpe por la espalda,Marca mortal,Corte letal,Muerte silenciosa:dodd|Veneno:Hoja envenenada,Toxina debilitante,Nube tóxica,Plaga mortal:oooo|Sombras:Invisibilidad,Paso sombrío,Emboscada,Danza de las sombras:smdd","Duelista":"Esgrima:Estocada precisa,Corte cruzado,Secuencia de golpes,Danza de acero:dddd|Contraataque:Parada,Riposta,Desvío,Respuesta perfecta:sdsd|Movilidad:Paso lateral,Salto evasivo,Ataque veloz,Tormenta de filos:mmdd","Explorador":"Puntería:Disparo preciso,Disparo perforante,Lluvia de flechas,Flecha del horizonte:dddd|Trampas:Trampa de raíces,Trampa explosiva,Trampa ralentizadora,Territorio mortal:cdco|Supervivencia:Camuflaje,Rastreo,Disparo de retirada,Cazador supremo:sbmb","Elementalista":"Fuego:Proyectil ígneo,Quemadura,Explosión de fuego,Lluvia de meteoros:dodd|Hielo:Lanza de hielo,Congelación,Barrera glacial,Prisión de invierno:dcsc|Rayo:Descarga eléctrica,Cadena de relámpagos,Sobrecarga,Tormenta celestial:ddbd","Brujo":"Maldiciones:Marca de agonía,Debilidad,Maldición de vulnerabilidad,Condena eterna:ocoo|Corrupción:Drenaje vital,Corrupción,Explosión corrupta,Abismo devorador:oodd|Invocación:Familiar oscuro,Criatura del vacío,Orden de ataque,Señor de las sombras:bbdd","Chamán":"Espíritu:Espíritu protector,Llama espiritual,Curación ancestral,Ancestros despiertos:sdhb|Tormenta:Descarga tormentosa,Viento cortante,Tótem de tormenta,Cólera de la tormenta:ddod|Ancestros:Tótem de protección,Tótem de debilitamiento,Llamado ancestral,Ejército ancestral:scbd","Arcanista":"Espacio:Paso dimensional,Portal breve,Distorsión espacial,Prisión dimensional:mmcc|Energía:Proyectil arcano,Sobrecarga arcana,Campo de energía,Nova arcana:dbsd|Tiempo:Aceleración,Lentitud temporal,Rebobinado limitado,Paradoja temporal:bchc","Clérigo":"Curación:Sanación menor,Curación en cadena,Renovación,Milagro:hhhh|Protección:Escudo sagrado,Bendición,Aura de resistencia,Santuario celestial:sbss|Luz:Rayo sagrado,Nova de luz,Castigo luminoso,Luz purificadora:dddd","Inquisidor":"Juicio:Sentencia sagrada,Marca inquisitorial,Castigo,Juicio final:dodd|Purificación:Purga,Luz purificadora,Ruptura de maldición,Purificación absoluta:ddhd|Combate:Golpe consagrado,Hoja de luz,Persecución,Cruzada sagrada:ddmd","Oráculo":"Presagios:Visión futura,Marca del destino,Advertencia,Profecía:bosb|Destino:Fortuna,Desgracia,Alteración del destino,Hilos del destino:bocc|Espíritu:Espíritu sanador,Vínculo espiritual,Protección ancestral,Trascendencia:hhsb"};
+const RACIAL={human:["Determinación","b"],orc:["Furia ancestral","b"],elf:["Paso del velo","m"],dwarf:["Bastión de piedra","s"]};
+const SK=[],ready=[],btns=[],dots=[];let fx;
+function loadSkills(){
+  const br=DATA[save.cls].split("|").map(x=>x.split(":"));save.branch=+save.branch||0;
+  fill($("branch"),br.map((x,i)=>[i,x[0]]),save.branch);SK.length=ready.length=dots.length=0;
+  [save.branch,...[0,1,2].filter(i=>i!==save.branch)].forEach(i=>br[i][1].split(",").forEach((n,k)=>{const t=br[i][2][k];
+    SK.push([n,t,[4,8,12,40][k],[35,50,60,130][k],t==="s"||t==="h"?"defend":t==="b"?"victory":k===3?"ultimate":k?"special":"attack"])}));
+  SK.push([RACIAL[save.race][0],RACIAL[save.race][1],25,0,"victory"],["Esquiva","m",8,0,"walk"],["Salto","m",10,0,"special"])}
+function cast(i){const[n,t,cd,dmg,anim]=SK[i];if(now<ready[i])return;ready[i]=now+cd;
+  const power=t==="d"?dmg:t==="c"?15:t==="o"?10:0,hit=power?enemies.filter(e=>e.hp>0&&dist(e)<reach(e)):[];
+  act(anim,power);$("msg").textContent=n;
+  if(t==="o")hit.forEach(e=>dots.push({e,n:4,next:now+1,d:Math.round(dmg/5)}));
+  if(t==="c")hit.forEach(e=>{if(e.hp>0)e.t=now+2});
+  if(t==="b")haste=now+6;
+  if(t==="m"){hero.position.x+=Math.sin(hero.rotation.y)*4;hero.position.z+=Math.cos(hero.rotation.y)*4}
+  if(fx)drop(fx);fx=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,32),new THREE.MeshBasicMaterial({color:t==="h"?"#6dff8a":PAL[save.cls][1],transparent:true,side:THREE.DoubleSide}));fx.rotation.x=-Math.PI/2;fx.position.copy(hero.position);fx.position.y+=.12;fx.userData.t=now;scene.add(fx)}
+setInterval(()=>{for(let i=dots.length-1;i>=0;i--){const o=dots[i];if(now<o.next)continue;o.next+=1;
+  if(o.e.hp>0){o.e.hp-=o.d;pop(o.e.r.position,o.d);if(o.e.hp<=0){o.e.act="defeat";o.e.t=now}}
+  if(!--o.n||o.e.hp<=0)dots.splice(i,1)}},100);
+loadSkills();
+$("branch").onchange=e=>{save.branch=+e.target.value;loadSkills()};
+$("cls").addEventListener("change",()=>{save.branch=0;loadSkills()});$("race").addEventListener("change",loadSkills);
+const mk=(box,cls,label,fn)=>{const x=document.createElement("button");x.className=cls;x.textContent=label;x.onpointerdown=fn;$(box).appendChild(x);return x};
+const basicBtn=mk("actions","basic","Ataque",()=>engage());
+const ASPD={daggers:1.8,dual_axes:1.5,sword_royal:1.2,wand_book:1.2,axe:1.1,bow:1.1,mace:1,staff:.9,crossbow:.8,greatsword:.7,warhammer:.65,orb:1.1,totem:1};
+const aspd=()=>(ASPD[gear().weapon]||1.3)*(.7+.3*classStyles[save.cls].tempo)*(now<haste?1.5:1);
+const reach=e=>(["bow","crossbow","staff","wand_book","orb"].includes(gear().weapon)?7:2.6)+e.r.scale.x;
+const dist=e=>Math.hypot(e.r.position.x-hero.position.x,e.r.position.z-hero.position.z);
+const mark=new THREE.Mesh(new THREE.RingGeometry(.75,.9,24),new THREE.MeshBasicMaterial({color:"#ff3b30",transparent:true,side:THREE.DoubleSide}));mark.rotation.x=-Math.PI/2;mark.visible=false;scene.add(mark);
+function engage(){if(edit||target)return;const near=enemies.filter(e=>e.hp>0&&dist(e)<12).sort((a,b)=>dist(a)-dist(b))[0];
+  if(!near){$("msg").textContent="No hay enemigos cerca";return}target=near;$("msg").textContent="En combate: "+near.name}
+function leave(text){target=null;$("msg").textContent=text}
+function fight(manual){
+  if(target&&target.hp<=0)leave(target.name+" derrotado");
+  else if(target&&(dist(target)>12||manual))leave("Fuera de combate");
+  mark.visible=!!target;basicBtn.classList.toggle("on",!!target);if(!target)return;
+  mark.position.set(target.r.position.x,h(target.r.position.x,target.r.position.z)+.15,target.r.position.z);mark.scale.setScalar(target.r.scale.x);
+  const busy=["special","ultimate","defend","victory"].includes(action)&&now-started<DUR[action];
+  if(manual||busy||dist(target)>reach(target)||now<nextHit)return;
+  hero.rotation.y=Math.atan2(target.r.position.x-hero.position.x,target.r.position.z-hero.position.z);
+  action="attack";combo=(combo+1)%3;started=now;nextHit=now+1/aspd();pop(target.r.position,combo===2?30:20);
+  target.hp-=combo===2?30:20;target.act=target.hp>0?"hit":"defeat";target.t=now;
+  $("msg").textContent=target.name+": "+Math.max(0,target.hp)+" de vida · "+aspd().toFixed(2)+" ataques/s"}
+SK.forEach(([n],i)=>btns.push(mk("actions","sk",n,()=>cast(i))));
+const OPT=[["Gráficos"],["res","Resolución",[[.5,"0.5×"],[.75,"0.75×"],[1,"1×"],[1.5,"1.5×"],[2,"2×"]]],["skip","Salto de cuadros",[[0,"No"],[1,"1"],[2,"2"]]],["fps","Límite de FPS",[[60,"60"],[30,"30"]]],["view","Distancia de dibujo",[[40,"Corta"],[60,"Media"],[100,"Larga"]]],["line","Contornos",[[1,"Sí"],[0,"No"]]],["filter","Filtro de texturas",[[0,"Píxel"],[1,"Suave"]]],["show","Mostrar FPS",[[0,"No"],[1,"Sí"]]],["Interfaz"],["skills","Habilidades",[[4,"4"],[9,"9"],[12,"12"],[15,"15"]]],["scale","Tamaño",[[80,"80%"],[100,"100%"],[120,"120%"]]],["alpha","Opacidad",[[50,"50%"],[70,"70%"],[90,"90%"]]]];
+function apply(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2)*cfg.res*.75);size();scene.fog.near=cfg.view*.45;scene.fog.far=cfg.view;
+  tex.magFilter=cfg.filter?THREE.LinearFilter:THREE.NearestFilter;tex.needsUpdate=true;
+  if(![4,9,12,15].includes(cfg.skills))cfg.skills=4;
+  const n=cfg.skills,rings=[[0,4,112,52],[4,Math.min(5,n-4),170,50],[9,n-9,228,48]];
+  btns.forEach((x,i)=>x.style.display=i<n?"":"none");
+  for(const[start,count,r,d]of rings)for(let k=0;k<count;k++){const full=start===9?6:count,ang=(full===count?k/(count-1||1):(k+1)/(count+1))*Math.PI/2,x=btns[start+k].style;
+    x.width=x.height=d+"px";x.right=42+r*Math.cos(ang)-d/2+"px";x.bottom=42+r*Math.sin(ang)-d/2+"px"}
+  const need=[182,240,296,296][[4,9,12,15].indexOf(n)],fit=Math.min(1,(innerWidth-130)/need,(innerHeight-60)/need);
+  for(const id of["pad","actions","extra"]){const e=$(id),[x,y]=cfg.pos[id]||[0,0];e.style.translate=x+"px "+y+"px";e.style.scale=cfg.scale/100*(id==="actions"?fit:1);e.style.opacity=cfg.alpha/100}
+  try{localStorage.setItem("asteria-ajustes",JSON.stringify(cfg))}catch(e){}}
+const TABS={"Controles":["skills"],"Gráficos":["res","skip","fps","view","line","filter","show"],"Interfaz":["scale","alpha"]},panes={};
+const el=(tag,parent,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;parent.appendChild(x);return x};
+const head=el("header",$("cfg"),"","Ajustes"),close=el("button",head,"","✕"),nav=el("nav",$("cfg")),main=el("main",$("cfg"));
+close.onclick=()=>$("cfg").classList.remove("open");
+const show=name=>{for(const k in panes){panes[k][0].classList.toggle("sel",k===name);panes[k][1].hidden=k!==name}};
+for(const[name,keys]of Object.entries(TABS)){const tab=el("button",nav,"",name),pane=el("section",main);panes[name]=[tab,pane];tab.onclick=()=>show(name);
+  for(const[k,n,list]of OPT)if(keys.includes(k)){const l=el("label",pane,"",n),q=el("select",l);fill(q,list,cfg[k]);q.onchange=()=>{cfg[k]=+q.value;apply()}}}
+el("label",panes["Gráficos"][1],"","Zoom de cámara").appendChild($("zoom"));
+let edit=false;
+const ctr=panes["Controles"][1],done=el("button",document.body,"","Terminar de mover");done.id="done";
+const setEdit=v=>{edit=v;document.body.classList.toggle("edit",v)};
+el("button",ctr,"","Mover controles").onclick=()=>{setEdit(true);$("cfg").classList.remove("open")};
+done.onclick=()=>setEdit(false);
+el("button",ctr,"","Restablecer posiciones").onclick=()=>{cfg.pos={};apply()};
+[["victory","Victoria"],["hit","Daño"],["defeat","Derrota"]].forEach(([k,n])=>el("button",ctr,"","Probar "+n).onclick=()=>{act(k);$("cfg").classList.remove("open")});
+show("Controles");
+for(const id of["pad","actions","extra"]){const e=$(id);let from;
+  e.addEventListener("pointerdown",v=>{if(!edit)return;v.stopPropagation();const[x,y]=cfg.pos[id]||[0,0];from=[v.clientX-x,v.clientY-y];e.setPointerCapture(v.pointerId)},true);
+  e.addEventListener("pointermove",v=>{if(!edit||!from)return;v.stopPropagation();cfg.pos[id]=[v.clientX-from[0],v.clientY-from[1]];apply()},true);
+  e.addEventListener("pointerup",()=>from=null)}
+$("gear").onclick=()=>{$("panel").classList.remove("open");$("cfg").classList.toggle("open")};
+const clampZ=v=>Math.max(1.8,Math.min(5.6,v)),cvs=renderer.domElement,touch=new Map();let pinch=0;
+$("zoom").oninput=e=>setZ(+e.target.value);
+const setZ=v=>{goal=clampZ(v);$("zoom").value=goal;cfg.zoom=goal;try{localStorage.setItem("asteria-ajustes",JSON.stringify(cfg))}catch(e){}};setZ(cfg.zoom||4);
+cvs.addEventListener("wheel",e=>setZ(goal*(e.deltaY>0?1.12:.89)),{passive:true});
+cvs.onpointerdown=e=>{cvs.setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+cvs.onpointermove=e=>{const p=touch.get(e.pointerId);if(!p)return;if(touch.size===1)yaw-=(e.clientX-p[0])*.008;touch.set(e.pointerId,[e.clientX,e.clientY]);
+  if(touch.size===2){const[a,b]=[...touch.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d)setZ(goal*pinch/d);pinch=d}};
+cvs.onpointerup=cvs.onpointercancel=e=>{touch.delete(e.pointerId);pinch=0};
+let seen=0;
+setInterval(()=>{btns.forEach((x,i)=>{const left=Math.ceil((ready[i]||0)-now);x.textContent=left>0?left:SK[i][0];x.disabled=left>0});
+  if(fx){const k=(now-fx.userData.t)/.6;fx.scale.setScalar(1+k*2);fx.material.opacity=Math.max(0,1-k)}
+  scene.traverse(m=>{if(m.isMesh&&m.material.side===THREE.BackSide)m.visible=!!cfg.line});},80);
+setInterval(()=>{$("fps").textContent=cfg.show?Math.round((frames-seen)/(cfg.skip+1))+" FPS":"";seen=frames},1000);
+addEventListener("resize",apply);
+apply();
+</script></body></html>

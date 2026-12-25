@@ -1,0 +1,1658 @@
+Voy a organizarlo en dos documentos separados:
+
+* Documento maestro para Claude: reunirá el diseño completo de Crónicas de Asteria, las decisiones de los tres chats, las clases, habilidades, facciones, razas, héroes, enemigos, progresión, sistemas y la etapa final. Estará redactado como instrucciones de desarrollo para que Claude pueda continuar el proyecto sin confundir las ideas aprobadas con las tareas pendientes.
+
+* Novela de Crónicas de Asteria (.txt): será un documento narrativo independiente. Su propósito será servir como historia oficial del mundo, origen de las razas, conflictos, personajes, facciones, leyendas y acontecimientos que posteriormente se convertirán en misiones y ambientación.
+
+Una precisión importante: puedo recuperar las decisiones y los diseños que siguen disponibles de los tres chats, pero no tengo el texto literal íntegro de cada mensaje anterior. No voy a inventar que una propuesta quedó aprobada cuando no puedo verificarlo. Marcaré las decisiones confirmadas y desarrollaré coherentemente los apartados que necesitan consolidación.
+
+Archivo pendiente
+
+Hay una limitación temporal: la función de análisis de datos no está disponible ahora. Por eso no pude crear ni verificar el archivo `.txt`. Su disponibilidad podría restablecerse en aproximadamente 10 horas y 55 minutos, aunque no es una garantía.
+
+Sí puedo entregarte ahora el documento maestro completo en este chat. No te daré un enlace de descarga falso ni afirmaré que el archivo ya existe.
+
+### DOCUMENTO MAESTRO DE DESARROLLO
+
+### CRÓNICAS DE ASTERIA
+
+Versión consolidada para Claude y Google AI Studio
+
+El siguiente contenido está preparado para copiarlo y entregárselo a Claude.
+
+### 1\. Visión general del proyecto
+
+Desarrollar un MMORPG de fantasía medieval llamado Crónicas de Asteria, con un mundo persistente, exploración, progresión de personajes, combate estratégico, facciones enfrentadas, mazmorras, jefes, equipamiento, héroes errantes y contenido de alto nivel.
+
+### Características técnicas y visuales
+
+* Plataforma inicial: Android.
+
+* Motor y tecnología: arquitectura preparada para Godot 4 o una implementación web compatible con Three.js y Capacitor, según la base de código que se esté continuando.
+
+* Gráficos: 3D estilizado low-poly.
+
+* Referencias artísticas: Zelda: Ocarina of Time y World of Warcraft.
+
+* Cámara: isométrica.
+
+* Ambientación: fantasía medieval.
+
+* Modo inicial: un jugador, con arquitectura preparada para incorporar multijugador.
+
+* Interfaz: inventario, habilidades, misiones, mapa, personajes, equipo, facciones y estadísticas.
+
+* Optimización: prioridad para teléfonos Android de recursos limitados.
+
+Importante para Claude: primero inspeccionar el código existente. No reemplazar el proyecto ni eliminar funcionalidades que ya estén implementadas. Mantener una arquitectura modular y documentar lo que todavía no funcione.
+
+### 2\. Mundo y progresión
+
+El mundo inicial debe tener tres regiones principales:
+
+| Región              | Niveles recomendados | Contenido                                    |
+| ------------------- | -------------------- | -------------------------------------------- |
+| Tierras fronterizas | 1–11                 | Pueblo inicial, primeras misiones y enemigos |
+| Tierras intermedias | 10–22                | Fortalezas, bosques, ruinas y mazmorras      |
+| Tierras profundas   | 19–30                | Enemigos más peligrosos, élites y jefes      |
+
+El nivel 30 será un punto importante de especialización de clases.
+
+La progresión general del personaje tendrá como objetivo el nivel 80.
+
+La dificultad será fija por regiones: los enemigos no deben reducir automáticamente su nivel para adaptarse al jugador.
+
+### Pueblo inicial
+
+Debe incorporar:
+
+* NPC de misiones.
+
+* Instructor de combate.
+
+* Comerciantes.
+
+* Herrero.
+
+* Reparación de equipamiento.
+
+* Almacén.
+
+* Tablero de encargos.
+
+* Acceso a las primeras mazmorras.
+
+* Zona segura.
+
+* Misiones introductorias.
+
+* Historia inicial del mundo.
+
+### Mazmorra de prueba
+
+Crear una mazmorra individual para un jugador.
+
+Debe tener:
+
+* Entrada y salida.
+
+* Varias habitaciones.
+
+* Enemigos normales.
+
+* Un enemigo élite.
+
+* Un jefe final.
+
+* Recompensas individuales.
+
+* Cofre de botín.
+
+* Mecánicas sencillas de combate.
+
+Esta mazmorra servirá para comprobar el funcionamiento del combate, las habilidades, las recompensas y el guardado.
+
+### 3\. Sistema de cuatro razas y cuatro facciones
+
+El mundo debe contar con cuatro razas jugables:
+
+* Humanos.
+
+* Orcos.
+
+* Elfos.
+
+* Enanos.
+
+Cada raza tendrá una identidad cultural, territorio, capital, arquitectura, historia, habilidades raciales y estilos de combate.
+
+Se organizarán cuatro grandes facciones, cada una vinculada inicialmente a una raza.
+
+Esta distribución es la propuesta de organización del sistema; no significa que todas las alianzas entre razas tengan que ser imposibles.
+
+### Humanos — Alianza del Alba
+
+![Toony Tiny RTS Set - Unreal Engine Asset](https://images.openai.com/static-rsc-4/L5JXeglqDUwbjPYZgcrd6kGbhVnbaD_dOR-cnknzW-dCSGD4vOX3kgE52blwomnX8Io9hQh2arqf_zcQdNCPJKvi2uZvPdQjX6wL_6Yd7e9_dEjbpwtr8CX9_dPwyh-FHymhhIYCcysVZWiYNWz4mojXMi5KxLBwdmZEbyOKzycNs4SoA1gX7GNc3OjcbBpN?purpose=fullsize)
+
+Identidad: disciplina, liderazgo, adaptabilidad y protección.
+
+* Pasiva racial: Voluntad humana. Mejora ligeramente la resistencia a efectos de control.
+
+* Habilidad racial activa: Determinación. Aumenta temporalmente la resistencia y concede una breve protección contra interrupciones.
+
+* Zona segura: capital humana, con mercado, instructores y centro de misiones.
+
+### Orcos — Pacto de la Ceniza
+
+![ArtStation - Orc_Buildings_concepts, Constantine Fedchenko | Fortress concept, Fantasy concept art, Environment concept art](https://images.openai.com/static-rsc-4/i8ZKluxgrEB6vybowOH3Ici0fBBejMojy6kES10X6ToYsA5gBFNeM270k_nhAeQgmKyWE2ZPt-vCfZgb4AQ0m5pyEZgvqln0FSlTzcMF7Lqdl_72d532TLsvGrk3Ze8RqmaWuAFh89J8E4Y-ryyaDQLfUNvZziwJaiMlYzcmyXLcA2VfIQLc0koWAojcwmr4?purpose=fullsize)
+
+Identidad: fuerza, resistencia y dominio del combate.
+
+* Pasiva racial: Sangre de guerra. Aumenta ligeramente la resistencia física.
+
+* Habilidad racial activa: Furia ancestral. Aumenta temporalmente el daño y reduce los efectos de ralentización.
+
+* Zona segura: fortaleza orca, con campos de entrenamiento y comerciantes.
+
+### Elfos — Círculo del Velo
+
+![POLYGON | Elven Realm Game Assets | Synty™ Official Store
+ – Synty Store](https://images.openai.com/static-rsc-4/bFGXd5TFzRZIOPVvxUNLx-BRI0d8IM8HAYHZP-ADW8AUsheWCHadyh9UazRfUZeJXg6smpN1QJ_mWzR1m5AL8L4RdnTtSsrwpXzacoYJPXcPGdvdW0CXxTeATmZ9bC_HGnkpdwHjGIuXmesM-E6k6kbk7tyijcKeb92pRucDmFFprnip9i8tDaX5IyV1QrH-?purpose=fullsize)
+
+Identidad: magia, precisión, naturaleza y percepción.
+
+* Pasiva racial: Afinidad natural. Mejora ligeramente la regeneración de recursos mágicos.
+
+* Habilidad racial activa: Paso del velo. Desplazamiento corto que permite evitar ataques y reposicionarse.
+
+* Zona segura: ciudad élfica, con santuarios y centros de estudio.
+
+### Enanos — Forja del Juramento
+
+![Modular Castle & Dungeon (Medieval Stronghold, Dwarven Town)](https://images.openai.com/static-rsc-4/1LO6sxzvLB7YbWO50w1JlOTLSqtQFCOT1hOfpODPMHTbQgcsNWHNXr-QYEq18kQeWas8HaLaNT31pra4C5JfG2qdOzkTazOmuRSykWkBbW7h6FEbEWwj1kroZkyG1ledBBDoz-4Tffh2XLZKzVeaPwWrr4u2hn5K8dwcvdNX8ExTwH2KfJTm6gUho9MVZDXd?purpose=fullsize)
+
+Identidad: resistencia, ingeniería, fabricación y defensa.
+
+* Pasiva racial: Constitución pétrea. Mejora la resistencia a efectos de debilitamiento.
+
+* Habilidad racial activa: Bastión de piedra. Reduce temporalmente el daño recibido.
+
+* Zona segura: fortaleza subterránea, con herrerías y talleres.
+
+### Reglas raciales
+
+* Las pasivas raciales deben ser útiles, pero nunca determinar por sí solas qué raza es superior.
+
+* Las habilidades activas tendrán enfriamiento propio.
+
+* Ninguna habilidad racial debe reemplazar las habilidades de clase.
+
+* Las zonas seguras impedirán el combate entre jugadores.
+
+* Cada facción tendrá comerciantes, misiones, instructores y reputación.
+
+* La rivalidad entre facciones podrá desarrollarse mediante eventos y contenido PvP en zonas habilitadas.
+
+### 4\. Sistema de clases y especializaciones
+
+El sistema tendrá cuatro clases iniciales y trece especializaciones avanzadas.
+
+Las clases iniciales estarán disponibles desde el comienzo.
+
+Al llegar al nivel 30, el personaje podrá elegir una especialización dentro de su clase.
+
+Árbol general de especializaciones
+
+GUERRERO
+
+Paladín
+
+Tanque / soporte
+
+Berserker
+
+Daño / furia
+
+Guardián
+
+Defensa / control
+
+PÍCARO
+
+Asesino
+
+Explosión / sigilo
+
+Duelista
+
+Combate / contraataque
+
+Explorador
+
+Distancia / trampas
+
+MAGO
+
+Elementalista
+
+Elementos
+
+Brujo
+
+Maldiciones / daño continuo
+
+Chamán
+
+Espíritus / tormentas
+
+Arcanista
+
+Espacio / energía / tiempo
+
+SACERDOTE
+
+Clérigo
+
+Curación / protección
+
+Inquisidor
+
+Daño / juicio
+
+Oráculo
+
+Presagios / soporte
+
+Cada especialización tendrá tres ramas independientes de habilidades.
+
+### 5\. Sistema de habilidades: prioridad principal del desarrollo
+
+Este sistema es uno de los elementos más importantes del juego.
+
+No quiero personajes que dependan de repetir una sola habilidad. Cada clase debe contar con distintas posibilidades de ataque, defensa, movilidad, control y supervivencia.
+
+### Reglas generales
+
+Cada habilidad debe disponer de:
+
+* Nombre.
+
+* Descripción.
+
+* Tipo.
+
+* Daño o efecto.
+
+* Alcance.
+
+* Tiempo de lanzamiento.
+
+* Enfriamiento (cooldown).
+
+* Coste de maná, energía o recurso correspondiente.
+
+* Animación.
+
+* Efecto visual.
+
+* Requisitos de nivel.
+
+* Posibilidad de mejorarla.
+
+* Interacciones con otras habilidades.
+
+### Tipos de habilidades
+
+| Tipo          | Función                                               |
+| ------------- | ----------------------------------------------------- |
+| Instantánea   | Se ejecuta inmediatamente                             |
+| Canalizada    | Requiere mantener el lanzamiento                      |
+| Con casteo    | Necesita tiempo para ejecutarse                       |
+| En movimiento | Puede utilizarse mientras el personaje se desplaza    |
+| Movilidad     | Desplazamiento, salto o teletransporte                |
+| Control       | Aturdimiento, ralentización, silencio, inmovilización |
+| Daño continuo | Aplica daño durante varios segundos                   |
+| Defensiva     | Escudos, reducción de daño o evasión                  |
+| Definitiva    | Habilidad poderosa con enfriamiento prolongado        |
+
+### Sistema de enfriamientos
+
+Las habilidades deben equilibrarse por función.
+
+* Habilidades básicas de ataque: cooldown relativamente corto.
+
+* Habilidades de movilidad: enfriamiento medio.
+
+* Habilidades de control: enfriamiento medio o prolongado según su duración.
+
+* Habilidades defensivas: enfriamiento medio o prolongado.
+
+* Habilidades definitivas: enfriamiento largo.
+
+Debe existir una diferencia entre habilidades que causan daño constante y aquellas que generan daño explosivo.
+
+### Habilidades que se pueden ejecutar en movimiento
+
+Algunas habilidades tendrán la propiedad `usable_en_movimiento`.
+
+Esto es especialmente importante para pícaros, exploradores, bersérkeres y determinadas especializaciones mágicas.
+
+Las habilidades con casteo deberán tener una propiedad `interrumpible`.
+
+Si un mago recibe daño o un efecto de control durante un lanzamiento, deberá poder perder el lanzamiento cuando corresponda.
+
+### Equilibrio del mago
+
+El mago debe ser poderoso, pero no debe poder eliminar a cualquier rival sin darle oportunidad de responder.
+
+Debe tener:
+
+* Ataques de lanzamiento rápido con daño moderado.
+
+* Hechizos poderosos que requieran casteo.
+
+* Habilidades de control para preparar sus ataques.
+
+* Teletransportación o desplazamiento mágico.
+
+* Escudos mágicos.
+
+* Daño continuo.
+
+* Una definitiva de alto impacto.
+
+El rival debe tener tiempo para acercarse, esquivar, interrumpir o utilizar una habilidad defensiva.
+
+### Ejemplo de combate de un mago
+
+* Aplica una ralentización.
+
+* Se desplaza para conservar distancia.
+
+* Lanza un hechizo de daño continuo.
+
+* Prepara un hechizo poderoso.
+
+* Si el enemigo se acerca, utiliza teletransporte.
+
+* Si consigue espacio, termina el casteo.
+
+* Utiliza su definitiva cuando se presente una oportunidad.
+
+No todas las habilidades deben poder encadenarse sin restricciones. Deben existir ventanas de respuesta.
+
+### 6\. Las trece especializaciones y sus tres ramas
+
+Cada especialización debe contar con tres ramas temáticas. Las siguientes son las identidades que deben mantenerse durante la implementación.
+
+### Guerrero
+
+### Paladín
+
+![Class Guide Lineage 2 Classic & Samurai – 16+ Class L2VN](https://images.openai.com/static-rsc-4/DkeMKY-yyaO7ml-XynLaiKBW_FTWTWFpTY-faJVek2dYSKGpfkYtYrhjEaNqhtTmmByQui5bX2qtvbrHLKqNSmrxpp9kX_a-yOXBhVwyVUU56NvrZ4ZO0OsvPAQL7-3JUyGFgANLxYhqlC0U_rWgAIlaiKgJlAjyducu9Bv3_xrhKtmr6iJ-Z4bGP7cAZmiJ?purpose=fullsize)
+
+Rama 1: Luz Sagrada
+
+* Golpe de luz.
+
+* Castigo sagrado.
+
+* Explosión divina.
+
+* Definitiva: Cólera celestial.
+
+Rama 2: Protección
+
+* Escudo bendecido.
+
+* Aura protectora.
+
+* Intercepción.
+
+* Definitiva: Bastión divino.
+
+Rama 3: Justicia
+
+* Sentencia.
+
+* Marca del culpable.
+
+* Golpe ejecutor.
+
+* Definitiva: Veredicto final.
+
+Función: tanque secundario, daño sagrado y soporte.
+
+### Berserker
+
+![Berserker Class is ALL THE RAGE! - Adventure Quest 3D, Cross Platform MMORPG](https://images.openai.com/static-rsc-4/QwcysS4PIPAB0SOvoFlwfyMuijx2B1kUDPIiwZxltjrPXyilskmtO0Ln7B7ar-Dg8Cye-edp38lMHAPoDOb7W99r1vi39KGVibTNZLVOTFYXntwgyHDDN6mezeFxI7JdkYKog6T-JxI7Qh_37lSyWsdC7DNpiDjnaO7xdIOm1nvQCaDsp_l-HwmzrVCqwYLo?purpose=fullsize)
+
+Rama 1: Furia
+
+* Golpe furioso.
+
+* Frenesí.
+
+* Grito de guerra.
+
+* Definitiva: Furia imparable.
+
+Rama 2: Destrucción
+
+* Quebrantahuesos.
+
+* Hender armadura.
+
+* Golpe devastador.
+
+* Definitiva: Terremoto de guerra.
+
+Rama 3: Supervivencia
+
+* Sangre ardiente.
+
+* Recuperación salvaje.
+
+* Resistencia desesperada.
+
+* Definitiva: Último superviviente.
+
+Función: daño explosivo y combate agresivo.
+
+### Guardián
+
+![Forsaken World — Wizard Server — FW-Wizard](https://images.openai.com/static-rsc-4/S_Oykh4-nFFOl_rRGiEh3_C5S1XZU6B-87aDege8REge5SnS5eq9gyJ6WU4a0f8GEGkS5oORNqJbKFL_7OqGKPP-J78W-r_0WFFQExUy5fG_5HUJ-clgXuNS2AQtP54ZqnHcsK6f6DC5Zf0ztp4H_5GZCVp17gqJXbQ1pf4y_ZeSkfoZLM91u13axJtb_b1G?purpose=fullsize)
+
+Rama 1: Fortaleza
+
+* Muro de escudos.
+
+* Piel de hierro.
+
+* Guardia absoluta.
+
+* Definitiva: Fortaleza viviente.
+
+Rama 2: Protector
+
+* Provocación.
+
+* Interceptar.
+
+* Protección aliada.
+
+* Definitiva: Juramento del guardián.
+
+Rama 3: Dominio
+
+* Golpe sísmico.
+
+* Cadena de control.
+
+* Desafío.
+
+* Definitiva: Dominio del campo.
+
+Función: tanque principal y control de enemigos.
+
+### Pícaro
+
+### Asesino
+
+![Flow: Node-Based AI Canvas for 3D | 3D AI Flow](https://images.openai.com/static-rsc-4/MHEnEZT172oW0qg-VJVRNLfX3AHNsEIqSfWbGPqxww3iRatpjPLPAN3KfP-x8bO8XX78Iq_W5P9pN-2qW_0KtnWklUPO1SGGjhHXXhFjVCe1BuMtUmglEhtDOUnx0Y-7v8eCoBl6KNUlYb31H4-2rMTWE9qEAW6_V0To9lAxGAjjgt9T8n99UUQLZMGE77Z6?purpose=fullsize)
+
+Rama 1: Ejecución
+
+* Golpe por la espalda.
+
+* Marca mortal.
+
+* Corte letal.
+
+* Definitiva: Muerte silenciosa.
+
+Rama 2: Veneno
+
+* Hoja envenenada.
+
+* Toxina debilitante.
+
+* Nube tóxica.
+
+* Definitiva: Plaga mortal.
+
+Rama 3: Sombras
+
+* Invisibilidad.
+
+* Paso sombrío.
+
+* Emboscada.
+
+* Definitiva: Danza de las sombras.
+
+Función: daño explosivo, sigilo y eliminación de objetivos.
+
+### Duelista
+
+Rama 1: Esgrima
+
+* Estocada precisa.
+
+* Corte cruzado.
+
+* Secuencia de golpes.
+
+* Definitiva: Danza de acero.
+
+Rama 2: Contraataque
+
+* Parada.
+
+* Riposta.
+
+* Desvío.
+
+* Definitiva: Respuesta perfecta.
+
+Rama 3: Movilidad
+
+* Paso lateral.
+
+* Salto evasivo.
+
+* Ataque veloz.
+
+* Definitiva: Tormenta de filos.
+
+Función: combate individual y movilidad.
+
+### Explorador
+
+Rama 1: Puntería
+
+* Disparo preciso.
+
+* Disparo perforante.
+
+* Lluvia de flechas.
+
+* Definitiva: Flecha del horizonte.
+
+Rama 2: Trampas
+
+* Trampa de raíces.
+
+* Trampa explosiva.
+
+* Trampa ralentizadora.
+
+* Definitiva: Territorio mortal.
+
+Rama 3: Supervivencia
+
+* Camuflaje.
+
+* Rastreo.
+
+* Disparo de retirada.
+
+* Definitiva: Cazador supremo.
+
+Función: daño a distancia, persecución y control de zonas.
+
+### Mago
+
+### Elementalista
+
+![Elementalist Profession in Dragonrise | World Anvil](https://images.openai.com/static-rsc-4/MYLZpac3spSt5v9bOCI8EwOMWnp4mBzmnifuJM85zQMLHL0f5fY3z43M6NgJXhbHKIrGfK42LDPiUkz3RikJD3U1ZhyiASxiTOlHLZ0cAepOZ1ekZ0j1jHh7bKexwVe7jRqyQAYM3onEIXadJ6B1q2vXFnNgfmVcPnzTSwQG6iETUoKDJ-1aFMCETw1xkaSM?purpose=fullsize)
+
+Rama 1: Fuego
+
+* Proyectil ígneo.
+
+* Quemadura.
+
+* Explosión de fuego.
+
+* Definitiva: Lluvia de meteoros.
+
+Rama 2: Hielo
+
+* Lanza de hielo.
+
+* Congelación.
+
+* Barrera glacial.
+
+* Definitiva: Prisión de invierno.
+
+Rama 3: Rayo
+
+* Descarga eléctrica.
+
+* Cadena de relámpagos.
+
+* Sobrecarga.
+
+* Definitiva: Tormenta celestial.
+
+Función: daño mágico, control elemental y daño de área.
+
+### Brujo
+
+Rama 1: Maldiciones
+
+* Marca de agonía.
+
+* Debilidad.
+
+* Maldición de vulnerabilidad.
+
+* Definitiva: Condena eterna.
+
+Rama 2: Corrupción
+
+* Drenaje vital.
+
+* Corrupción.
+
+* Explosión corrupta.
+
+* Definitiva: Abismo devorador.
+
+Rama 3: Invocación
+
+* Familiar oscuro.
+
+* Criatura del vacío.
+
+* Orden de ataque.
+
+* Definitiva: Señor de las sombras.
+
+Función: daño continuo, debilitamiento e invocaciones.
+
+### Chamán
+
+Rama 1: Espíritu
+
+* Espíritu protector.
+
+* Llama espiritual.
+
+* Curación ancestral.
+
+* Definitiva: Ancestros despiertos.
+
+Rama 2: Tormenta
+
+* Descarga tormentosa.
+
+* Viento cortante.
+
+* Tótem de tormenta.
+
+* Definitiva: Cólera de la tormenta.
+
+Rama 3: Ancestros
+
+* Tótem de protección.
+
+* Tótem de debilitamiento.
+
+* Llamado ancestral.
+
+* Definitiva: Ejército ancestral.
+
+Función: soporte, daño elemental y control del terreno.
+
+### Arcanista
+
+![Skybound Realms - Dungeon Crawler RPG by Jabali AI](https://images.openai.com/static-rsc-4/fwg3MXpJTwZGC-spzXgQVR12A7pxt_hx6BmAAAzkRSB4J42MuFfp4ekbzecoFteLhYPK5T7Dx4L8QweS1p0cKGZVZQBIUDJeGS5bSq4G8o8CQzFlpIjvog8QPSSo1A7LUfMEcNjlic9cHq6ukY1hWjztSUzOFo04mVS0rLuC9RbYLi_jZVfhrZTkj80_GUl_?purpose=fullsize)
+
+Rama 1: Espacio
+
+* Paso dimensional.
+
+* Portal breve.
+
+* Distorsión espacial.
+
+* Definitiva: Prisión dimensional.
+
+Rama 2: Energía
+
+* Proyectil arcano.
+
+* Sobrecarga arcana.
+
+* Campo de energía.
+
+* Definitiva: Nova arcana.
+
+Rama 3: Tiempo
+
+* Aceleración.
+
+* Lentitud temporal.
+
+* Rebobinado limitado.
+
+* Definitiva: Paradoja temporal.
+
+Función: movilidad, control, daño mágico y manipulación del ritmo del combate.
+
+### Sacerdote
+
+### Clérigo
+
+Rama 1: Curación
+
+* Sanación menor.
+
+* Curación en cadena.
+
+* Renovación.
+
+* Definitiva: Milagro.
+
+Rama 2: Protección
+
+* Escudo sagrado.
+
+* Bendición.
+
+* Aura de resistencia.
+
+* Definitiva: Santuario celestial.
+
+Rama 3: Luz
+
+* Rayo sagrado.
+
+* Nova de luz.
+
+* Castigo luminoso.
+
+* Definitiva: Luz purificadora.
+
+Función: sanación y protección.
+
+### Inquisidor
+
+Rama 1: Juicio
+
+* Sentencia sagrada.
+
+* Marca inquisitorial.
+
+* Castigo.
+
+* Definitiva: Juicio final.
+
+Rama 2: Purificación
+
+* Purga.
+
+* Luz purificadora.
+
+* Ruptura de maldición.
+
+* Definitiva: Purificación absoluta.
+
+Rama 3: Combate
+
+* Golpe consagrado.
+
+* Hoja de luz.
+
+* Persecución.
+
+* Definitiva: Cruzada sagrada.
+
+Función: daño, eliminación de efectos y persecución.
+
+### Oráculo
+
+Rama 1: Presagios
+
+* Visión futura.
+
+* Marca del destino.
+
+* Advertencia.
+
+* Definitiva: Profecía.
+
+Rama 2: Destino
+
+* Fortuna.
+
+* Desgracia.
+
+* Alteración del destino.
+
+* Definitiva: Hilos del destino.
+
+Rama 3: Espíritu
+
+* Espíritu sanador.
+
+* Vínculo espiritual.
+
+* Protección ancestral.
+
+* Definitiva: Trascendencia.
+
+Función: soporte táctico, predicción y protección.
+
+### 7\. Reglas de equilibrio entre clases
+
+No quiero que una clase domine todas las situaciones.
+
+Cada especialización tendrá ventajas y debilidades.
+
+| Especialización | Fortaleza              | Debilidad                                    |
+| --------------- | ---------------------- | -------------------------------------------- |
+| Paladín         | Defensa y apoyo        | Menor movilidad                              |
+| Berserker       | Daño explosivo         | Exposición al peligro                        |
+| Guardián        | Resistencia y control  | Daño reducido                                |
+| Asesino         | Eliminación rápida     | Vulnerabilidad si falla la emboscada         |
+| Duelista        | Contraataques          | Requiere precisión                           |
+| Explorador      | Distancia y trampas    | Vulnerabilidad en combate cercano            |
+| Elementalista   | Daño de área           | Dependencia del casteo                       |
+| Brujo           | Daño continuo          | Necesita tiempo para acumular efectos        |
+| Chamán          | Versatilidad y soporte | Menor explosividad                           |
+| Arcanista       | Control y movilidad    | Administración compleja de recursos          |
+| Clérigo         | Curación               | Daño limitado                                |
+| Inquisidor      | Daño y purificación    | Menor capacidad de curación                  |
+| Oráculo         | Soporte estratégico    | Dependencia de posicionamiento y preparación |
+
+### Reglas especiales para PvP
+
+* Los controles deben tener duración limitada.
+
+* Evitar cadenas infinitas de aturdimiento.
+
+* Aplicar rendimientos decrecientes cuando se encadenen controles.
+
+* Los teletransportes deben tener distancias y enfriamientos definidos.
+
+* Las curaciones deben poder contrarrestarse mediante daño y debilitamientos.
+
+* Las habilidades definitivas no deben garantizar una victoria automática.
+
+* Las habilidades de daño continuo deben poder contrarrestarse con purificación cuando corresponda.
+
+### Estructura de cada árbol
+
+Cada especialización debe disponer de:
+
+* Tres ramas.
+
+* Habilidades activas.
+
+* Habilidades pasivas.
+
+* Mejoras de habilidades.
+
+* Sinergias entre habilidades.
+
+* Una definitiva por rama.
+
+* Requisitos de puntos.
+
+* Requisitos de nivel.
+
+El jugador podrá desarrollar su estilo de juego sin tener que adquirir todas las habilidades de todas las ramas.
+
+Se debe permitir una redistribución de puntos mediante un NPC o sistema de coste controlado.
+
+### 8\. Equipamiento y estadísticas
+
+Crear un sistema de equipamiento con estas posiciones:
+
+* Casco.
+
+* Pechera.
+
+* Hombreras.
+
+* Pantalones.
+
+* Botas.
+
+* Guantes.
+
+* Collar.
+
+* Anillo 1.
+
+* Anillo 2.
+
+* Cinturón.
+
+Se requiere una base inicial de 100 objetos diferentes.
+
+Los objetos deben tener niveles entre 1 y 30 en la primera colección.
+
+### Rarezas
+
+| Rareza     | Probabilidad solicitada |
+| ---------- | ----------------------- |
+| Común      | 60 %                    |
+| Raro       | 40 %                    |
+| Épico      | 20 %                    |
+| Legendario | 5 %                     |
+| Mítico     | 10 % al derrotar jefes  |
+
+Las cuatro probabilidades ordinarias suman más del 100 % si se interpretan como categorías excluyentes. Por tanto, Claude deberá convertirlas en una tabla de pesos normalizados o en probabilidades independientes de calidad, sin alterar silenciosamente los porcentajes originales.
+
+Los objetos míticos solamente podrán obtenerse de jefes.
+
+### Estadísticas
+
+* Fuerza.
+
+* Inteligencia.
+
+* Agilidad.
+
+* Vitalidad.
+
+* Defensa.
+
+* Poder mágico.
+
+* Probabilidad crítica.
+
+* Daño crítico.
+
+* Velocidad de ataque.
+
+* Resistencia mágica.
+
+* Regeneración.
+
+* Penetración.
+
+La rareza debe determinar bonificaciones adicionales, pero el nivel del objeto también debe ser importante.
+
+No permitir que un objeto legendario de nivel bajo supere automáticamente a uno de nivel alto.
+
+### Durabilidad y muerte
+
+* El equipamiento tendrá durabilidad.
+
+* Al morir, el personaje perderá durabilidad.
+
+* El jugador podrá reparar sus objetos con un herrero.
+
+* La muerte no eliminará permanentemente el equipamiento.
+
+* El botín de enemigos será individual.
+
+### 9\. Héroes y élites errantes
+
+Cada facción tendrá grupos de héroes propios.
+
+Estos grupos estarán compuestos por personajes con identidad, nombre, historia, habilidades y equipamiento.
+
+Existirán héroes normales y héroes de élite.
+
+### Sistema de aparición
+
+Los héroes élite no deben permanecer siempre en el mismo lugar.
+
+Deben tener un sistema de aparición aleatoria entre varios puntos válidos del mundo.
+
+Características:
+
+* Ubicaciones variables.
+
+* Horarios o intervalos de reaparición.
+
+* Rutas de desplazamiento.
+
+* Zonas de patrulla.
+
+* Habilidades únicas.
+
+* Botín especial.
+
+* Posibilidad de ser encontrados por exploradores.
+
+* Anuncios y rumores de NPC.
+
+### Grupos de héroes
+
+Cada facción tendrá varios grupos con diferentes roles:
+
+* Grupo ofensivo.
+
+* Grupo defensivo.
+
+* Grupo de exploración.
+
+* Grupo de cazadores.
+
+* Grupo de élite.
+
+Cada grupo deberá contar con personajes capaces de complementar sus habilidades.
+
+Los héroes élite deberán tener mecánicas especiales y no ser simplemente enemigos con más vida.
+
+Pueden:
+
+* Curarse.
+
+* Invocar aliados.
+
+* Utilizar control.
+
+* Cambiar de fase.
+
+* Escapar y reaparecer.
+
+* Activar habilidades definitivas.
+
+Las recompensas deben incentivar la exploración.
+
+### 10\. Sistema de logros
+
+Crear un sistema permanente de logros.
+
+Categorías:
+
+Combate
+
+* Derrotar enemigos.
+
+* Eliminar jefes.
+
+* Derrotar héroes élite.
+
+* Conseguir victorias con cada clase.
+
+Exploración
+
+* Descubrir zonas.
+
+* Encontrar ruinas.
+
+* Completar mapas.
+
+* Descubrir lugares secretos.
+
+Colección
+
+* Obtener objetos.
+
+* Completar conjuntos.
+
+* Conseguir objetos legendarios.
+
+* Conseguir objetos míticos.
+
+Facciones
+
+* Alcanzar reputación.
+
+* Completar misiones.
+
+* Participar en eventos.
+
+* Defender territorios.
+
+Mazmorras
+
+* Completar mazmorras.
+
+* Derrotar jefes.
+
+* Completar pruebas sin morir.
+
+* Conseguir objetivos especiales.
+
+Sociales
+
+* Completar actividades cooperativas.
+
+* Participar en eventos de facción.
+
+* Formar grupos.
+
+Los logros deben otorgar títulos, puntos de logro, apariencias y recompensas cosméticas. No deben dar ventajas estadísticas excesivas.
+
+### 11\. Eventos y actividades del mundo
+
+El mundo no debe sentirse estático.
+
+Implementar un sistema de eventos que pueda activarse automáticamente.
+
+### Eventos dinámicos
+
+* Ataques a aldeas.
+
+* Invasiones de monstruos.
+
+* Aparición de héroes errantes.
+
+* Aparición de jefes de mundo.
+
+* Protección de caravanas.
+
+* Defensa de fortalezas.
+
+* Descubrimiento de ruinas.
+
+* Anomalías mágicas.
+
+* Eventos especiales de facción.
+
+### Calendario
+
+Crear un calendario de eventos que muestre:
+
+* Próximos acontecimientos.
+
+* Eventos activos.
+
+* Duración.
+
+* Región.
+
+* Nivel recomendado.
+
+* Recompensas.
+
+Los eventos deben tener rotaciones para evitar que el jugador repita siempre la misma actividad.
+
+### Reputación
+
+Cada facción tendrá su propio sistema de reputación.
+
+La reputación permitirá desbloquear:
+
+* Misiones.
+
+* Comerciantes.
+
+* Armaduras.
+
+* Armas.
+
+* Monturas.
+
+* Títulos.
+
+* Acceso a determinadas zonas.
+
+La reputación no debe obligar al jugador a pertenecer permanentemente a una facción.
+
+### 12\. Mazmorras, jefes y contenido de grupo
+
+El juego debe tener tres niveles de contenido:
+
+* Exploración individual.
+
+* Mazmorras de dificultad intermedia.
+
+* Mazmorras y encuentros de alto nivel.
+
+Los jefes tendrán:
+
+* Varias fases.
+
+* Ataques telegrafiados.
+
+* Habilidades especiales.
+
+* Mecánicas de posicionamiento.
+
+* Invocación de enemigos.
+
+* Debilidades.
+
+* Recompensas individuales.
+
+Los jefes podrán soltar objetos míticos con la probabilidad establecida del 10 %.
+
+### Jefes de mundo
+
+El mundo tendrá jefes que aparecerán en ubicaciones concretas o mediante eventos.
+
+Los jefes de mundo deben tener mecánicas que requieran coordinación.
+
+La zona central de la Herida Astral será el principal escenario para los encuentros de alto nivel.
+
+### Zona de asedio central
+
+Diseñar una zona con enemigos élite progresivamente más poderosos conforme el jugador se acerca al centro.
+
+Características:
+
+* Caminos protegidos por enemigos.
+
+* Grupos de élites.
+
+* Minijefes.
+
+* Respawn de enemigos.
+
+* Intervalos de descanso entre apariciones.
+
+* Mecánicas de incursión.
+
+* Jefe mundial final.
+
+El encuentro central debe estar diseñado para grupos de entre 8 y 15 jugadores cuando se implemente el multijugador.
+
+En la primera versión individual, estas mecánicas deben quedar preparadas como contenido futuro, no presentarse como multijugador ya funcional.
+
+### 13\. Arquitectura de personajes y modelos 3D
+
+Crear modelos 3D estilizados para las cuatro razas.
+
+Cada raza deberá tener:
+
+* Modelo masculino.
+
+* Modelo femenino.
+
+* Variaciones faciales.
+
+* Diferentes tonos de piel.
+
+* Pelo y peinados.
+
+* Animaciones.
+
+* Equipamiento intercambiable.
+
+### Referencias de diseño
+
+* Zelda: Ocarina of Time para proporciones, expresividad y estética de aventura.
+
+* World of Warcraft para siluetas, armas, armaduras y fantasía de clases.
+
+No copiar modelos protegidos de otros juegos. Crear modelos originales inspirados en características generales del género.
+
+### Modelos de armaduras
+
+Crear modelos individuales para:
+
+* Cascos.
+
+* Pecheras.
+
+* Hombreras.
+
+* Pantalones.
+
+* Botas.
+
+* Guantes.
+
+* Cinturones.
+
+* Capas.
+
+Cada clase debe tener conjuntos apropiados.
+
+### Armas
+
+* Espadas de una mano.
+
+* Espadas de dos manos.
+
+* Hachas.
+
+* Martillos.
+
+* Dagas.
+
+* Arcos.
+
+* Ballestas.
+
+* Bastones.
+
+* Varitas.
+
+* Escudos.
+
+* Lanzas.
+
+Cada arma debe tener animaciones y requisitos de clase.
+
+### Animaciones
+
+* Inactividad.
+
+* Caminar.
+
+* Correr.
+
+* Saltar.
+
+* Ataque básico.
+
+* Ataque especial.
+
+* Lanzamiento mágico.
+
+* Defensa.
+
+* Esquiva.
+
+* Muerte.
+
+* Victoria.
+
+* Interacción.
+
+### 14\. Interfaz de usuario
+
+La interfaz debe adaptarse a teléfonos Android.
+
+Incluir:
+
+* Barra de vida.
+
+* Barra de maná o energía.
+
+* Nivel.
+
+* Experiencia.
+
+* Acceso a habilidades.
+
+* Botón de ataque básico.
+
+* Inventario.
+
+* Equipo.
+
+* Misiones.
+
+* Mapa.
+
+* Personaje.
+
+* Facciones.
+
+* Logros.
+
+* Calendario de eventos.
+
+* Chat, preparado para el futuro multijugador.
+
+### Combate móvil
+
+Los botones de habilidades deben poder organizarse en la pantalla.
+
+El jugador podrá asignar las habilidades a posiciones personalizadas.
+
+Las habilidades deben mostrar:
+
+* Icono.
+
+* Cooldown.
+
+* Tiempo restante.
+
+* Recurso necesario.
+
+* Indicador de disponibilidad.
+
+El objetivo es que el sistema permita jugar cómodamente desde un teléfono, sin exigir demasiados botones simultáneos.
+
+### 15\. Guardado y arquitectura técnica
+
+El proyecto debe guardar:
+
+* Personaje.
+
+* Nivel.
+
+* Experiencia.
+
+* Raza.
+
+* Facción.
+
+* Clase.
+
+* Especialización.
+
+* Puntos de habilidad.
+
+* Inventario.
+
+* Equipamiento.
+
+* Misiones.
+
+* Logros.
+
+* Reputación.
+
+* Ubicación.
+
+* Durabilidad.
+
+Separar el proyecto en módulos:
+
+* Sistema de personajes.
+
+* Sistema de combate.
+
+* Sistema de habilidades.
+
+* Sistema de inventario.
+
+* Sistema de objetos.
+
+* Sistema de misiones.
+
+* Sistema de enemigos.
+
+* Sistema de jefes.
+
+* Sistema de facciones.
+
+* Sistema de reputación.
+
+* Sistema de logros.
+
+* Sistema de eventos.
+
+* Sistema de guardado.
+
+* Sistema de interfaz.
+
+* Sistema de mapas.
+
+Cada módulo debe poder modificarse sin romper los demás.
+
+### 16\. Condiciones de la versión inicial
+
+No intentar construir un MMORPG completo de inmediato.
+
+La primera versión debe ser una base jugable y verificable.
+
+### Contenido mínimo
+
+* Cuatro razas.
+
+* Cuatro clases iniciales.
+
+* Las trece especializaciones definidas en los datos.
+
+* Sistema de habilidades preparado.
+
+* Un pueblo inicial.
+
+* Tres regiones.
+
+* Una mazmorra individual.
+
+* Enemigos normales.
+
+* Un jefe.
+
+* Inventario.
+
+* Equipamiento.
+
+* Misiones.
+
+* Experiencia y niveles.
+
+* Guardado.
+
+* Cámara isométrica.
+
+* Controles Android.
+
+* Una primera colección de objetos.
+
+Las habilidades de las trece especializaciones deben estar diseñadas en los datos aunque algunas se implementen progresivamente.
+
+No mostrar funciones futuras como si ya estuvieran operativas.
+
+### 17\. Lista de pendientes para desarrollo posterior
+
+Estos son los trabajos que deben permanecer identificados hasta que estén realmente terminados.
+
+| Pendiente           | Objetivo                        |
+| ------------------- | ------------------------------- |
+| Multijugador real   | Conexión entre jugadores        |
+| Servidor            | Persistencia del mundo          |
+| PvP                 | Combate entre facciones         |
+| Clanes              | Creación y administración       |
+| Mercado             | Intercambio de objetos          |
+| Comercio            | Economía del juego              |
+| Monturas            | Transporte y progresión         |
+| Jefes de mundo      | Encuentros colectivos           |
+| Mazmorras avanzadas | Contenido de grupo              |
+| Héroes errantes     | Aparición dinámica              |
+| Eventos             | Calendario y actividades        |
+| Modelos definitivos | Personajes, armaduras y armas   |
+| Animaciones         | Combate y movimiento            |
+| Sonido              | Música y efectos                |
+| Optimización        | Rendimiento Android             |
+| APK                 | Compilación y pruebas           |
+| Balance             | Ajustes de habilidades y clases |
+
+### Orden recomendado de implementación
+
+Etapa A: inspección y reconstrucción de la base técnica.
+
+Etapa B: personaje, cámara, movimiento y mundo 3D.
+
+Etapa C: combate básico y habilidades.
+
+Etapa D: clases y especializaciones.
+
+Etapa E: enemigos, jefes y mazmorra.
+
+Etapa F: inventario y equipamiento.
+
+Etapa G: misiones, facciones y reputación.
+
+Etapa H: logros y eventos.
+
+Etapa I: optimización y compilación Android.
+
+Etapa J: sistemas multijugador y contenido avanzado.
+
+### 18\. Instrucciones finales para Claude
+
+Instrucciones principales
+
+Claude debe actuar como arquitecto técnico y desarrollador del proyecto.
+
+* Inspeccionar todos los archivos recibidos.
+
+* Identificar qué sistemas existen realmente.
+
+* No borrar ni sustituir código funcional sin justificación.
+
+* Implementar los sistemas de manera modular.
+
+* Crear archivos de datos para las clases, habilidades, enemigos y objetos.
+
+* Mantener separados los sistemas de combate, estadísticas y animaciones.
+
+* Documentar los sistemas terminados y los pendientes.
+
+* No inventar que una función está terminada si solo existe su interfaz.
+
+* Priorizar el funcionamiento en Android.
+
+* Preparar una estructura que permita incorporar multijugador posteriormente.
+
+Instrucción de trabajo:
+
+No quiero únicamente una demostración visual. Quiero sistemas funcionales, código organizado, datos editables y documentación.
+
+Cuando termines una etapa, entrega los archivos completos modificados y una lista precisa de lo que se implementó, lo que falta y cómo probarlo.
+
+No sacrifiques los sistemas de habilidades ni el equilibrio entre clases para acelerar el desarrollo.
+
+### 19\. Documento narrativo: novela de Crónicas de Asteria
+
+La historia que servirá como fundamento narrativo se titula:
+
+Crónicas de Asteria: La canción de las cuatro estrellas
+
+La propuesta narrativa desarrolla:
+
+* El origen del mundo y del Astrolito.
+
+* La antigua alianza de las cuatro razas.
+
+* La catástrofe conocida como la Noche de las Cuatro Estrellas.
+
+* El surgimiento de la Herida Astral.
+
+* El origen de las cuatro facciones.
+
+* El despertar de criaturas corrompidas.
+
+* La historia del pueblo inicial, Valdoria.
+
+* La aparición de los héroes errantes.
+
+* El Testigo del Vacío, antagonista principal.
+
+* La búsqueda de los cuatro fragmentos.
+
+* El conflicto final y las decisiones que determinarán el futuro de Asteria.
+
+![Anime to Real Life Prompts | Turn Favorite Anime into Photoreal](https://images.openai.com/static-rsc-4/5WKSSk49elgVpxCplWULgMShJ-0vT85qqV9NhtU9vqqLmdaF5NftiFEY1PPBPVnkwXDZ_uhekjUgQMJYSIeUm2OOKhoQO-qCeMOxXXBQ-c6PpX_rJ0PSwPArc30sjVsM9etZkUMtFvfsTFSYWwSmkYk8ztdwO5CHbky7iHbOGd1LTNMwnpi_Gfip8Aaf18EG?purpose=fullsize)
+
+![Fairytale village, masterpiece, Best quality, super detail - SeaArt AI](https://images.openai.com/static-rsc-4/Pfm6J6NLUAjM61z2e0wG_nMDlF3oD9MDxuIJl7Ge4Ne8DjXiMCY2KgOsCxqSD8eT8F-pQTUyTMLpfMx8C9_S7OVUnkoAlDgUsWqZCJYRxikkxuJfsjRDzNgHzPv-EinQmxxGhu1EjQ6bYEq5E4TVbCPwbU7vEFeXONG4nTdfZ0EvKbvECe5K7z4_zQpREXus?purpose=fullsize)
+
+![The obsidian rift | Fantasy landscape, Fantasy art landscapes, Fantasy concept art](https://images.openai.com/static-rsc-4/ZNoez-MsRFY4MT242JAXPSjSF-bxQPMXgg-217FrAv7n41-tB-KCCErY8-Sp-oSw8tOl8P-AbnGbQlh7e28wawGI-pdIj4ym3SGYUAHwo46TRPaQy1gPk9MYZHHhhLKI-V58ge4-4M8Owl6y8ZL0DmSOJ1iJJdCK6dmFVmBEzSUI076J-DhtsokFS2gP4G7q?purpose=fullsize)
+
+La novela será independiente del documento técnico. No quiero que Claude mezcle la narración con las instrucciones de programación.
+
+TXT todavía no generado
+
+No puedo adjuntar todavía `Novela_Cronicas_de_Asteria.txt`: la creación del archivo no se completó. Además, esta historia es una reconstrucción narrativa, no una recuperación literal verificable de una novela anterior.
+
+Mi recomendación: conserva el documento maestro como especificación principal de desarrollo y utiliza la novela como biblia narrativa. Así podremos añadir posteriormente capítulos, personajes, diálogos, misiones y acontecimientos sin modificar la arquitectura del juego.
+
+El punto que más debemos proteger durante el desarrollo es el sistema de combate: las 13 especializaciones, sus tres ramas y el equilibrio entre daño, casteo, movilidad, control y supervivencia.
+
+13
+
+13
+
+13
+
+13

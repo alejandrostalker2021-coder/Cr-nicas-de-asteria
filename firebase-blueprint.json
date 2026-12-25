@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Metadata de la cuenta del jugador sin informacion PII sensible (el correo reside solo en Firebase Auth).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario en Firebase Auth."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Nombre publico visible en el juego."
+        },
+        "activeHeroId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del heroe activo."
+        },
+        "faction": {
+          "type": "string",
+          "enum": ["Alianza del Alba", "Pacto de Ceniza", "Círculo del Velo", "Forja del Juramento"],
+          "description": "Faccion principal del jugador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de servidor al crear la cuenta."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de servidor en la ultima actualizacion."
+        }
+      },
+      "required": ["ownerId", "displayName", "activeHeroId", "faction", "createdAt", "updatedAt"]
+    },
+    "CloudHero": {
+      "title": "CloudHero",
+      "description": "Perfil persistente de un heroe guardado en la nube por el usuario.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Nombre del heroe."
+        },
+        "race": {
+          "type": "string",
+          "enum": ["human", "elf", "orc", "dwarf"],
+          "description": "Raza del heroe."
+        },
+        "baseClass": {
+          "type": "string",
+          "enum": ["guerrero", "picaro", "mago", "sacerdote"],
+          "description": "Clase primaria."
+        },
+        "cls": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Clase actual o especializacion derivada."
+        },
+        "specialized": {
+          "type": "boolean",
+          "description": "Indica si ya eligio especializacion en Nv. 30."
+        },
+        "lockedBranch": {
+          "type": "number",
+          "description": "Rama de talentos bloqueada (-1 si aun no elige, o 0/1/2)."
+        },
+        "branch": {
+          "type": "number",
+          "description": "Indice de rama visual actual (0/1/2)."
+        },
+        "zoneId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Zona actual en el mundo."
+        },
+        "level": {
+          "type": "number",
+          "description": "Nivel del heroe (1 a 80)."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Experiencia acumulada."
+        },
+        "gold": {
+          "type": "number",
+          "description": "Oro del heroe."
+        },
+        "skillPoints": {
+          "type": "number",
+          "description": "Puntos de talento disponibles."
+        },
+        "defeatedCount": {
+          "type": "number",
+          "description": "Cantidad de mobs derrotados."
+        },
+        "bagsCollected": {
+          "type": "number",
+          "description": "Bolsitas de botin recogidas."
+        },
+        "bossDefeatedCount": {
+          "type": "number",
+          "description": "Cantidad de jefes derrotados."
+        },
+        "discoveredZones": {
+          "type": "array",
+          "description": "Lista acotada de zonas descubiertas (max 24)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "race",
+        "baseClass",
+        "cls",
+        "specialized",
+        "lockedBranch",
+        "branch",
+        "zoneId",
+        "level",
+        "xp",
+        "gold",
+        "skillPoints",
+        "defeatedCount",
+        "bagsCollected",
+        "bossDefeatedCount",
+        "discoveredZones",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FactionScore": {
+      "title": "FactionScore",
+      "description": "Puntuacion publica de guerra de facciones y clasificacion global por cuenta.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "heroName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "race": {
+          "type": "string",
+          "enum": ["human", "elf", "orc", "dwarf"]
+        },
+        "cls": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "faction": {
+          "type": "string",
+          "enum": ["Alianza del Alba", "Pacto de Ceniza", "Círculo del Velo", "Forja del Juramento"]
+        },
+        "level": {
+          "type": "number"
+        },
+        "defeatedCount": {
+          "type": "number"
+        },
+        "bossDefeatedCount": {
+          "type": "number"
+        },
+        "warPoints": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "heroName",
+        "race",
+        "cls",
+        "faction",
+        "level",
+        "defeatedCount",
+        "bossDefeatedCount",
+        "warPoints",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Cuenta privada del jugador sin PII; solo lectura/escritura por su propietario."
+    },
+    "/users/{userId}/heroes/{heroId}": {
+      "schema": { "$ref": "#/entities/CloudHero" },
+      "description": "Heroes persistentes del jugador sincronizados con la nube."
+    },
+    "/faction_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/FactionScore" },
+      "description": "Entrada publica de clasificacion global y guerra de facciones; cada usuario solo puede escribir su propio documento (scoreId == uid)."
+    }
+  }
+}
