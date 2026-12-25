@@ -16,7 +16,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Instalar dependencias y compilar proyecto web
         run: |
@@ -26,7 +26,13 @@ jobs:
       - name: Configurar Capacitor para Android
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "Cronicas de Asteria" "com.cronicas.asteria" --web-dir=dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.cronicas.asteria",
+            "appName": "Cronicas de Asteria",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
