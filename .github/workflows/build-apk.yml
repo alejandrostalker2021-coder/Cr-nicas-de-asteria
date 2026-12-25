@@ -18,13 +18,18 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Instalar dependencias y compilar web
+      - name: Preparar archivos web
         run: |
-          npm install
-          npm run build
+          mkdir -p www
+          cp -r *.html *.css *.js assets img images sounds audio data fonts json www/ 2>/dev/null || true
 
-      - name: Sincronizar con Capacitor
-        run: npx cap sync android
+      - name: Configurar Capacitor desde cero
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Cronicas de Asteria" "com.cronicas.asteria" --web-dir=www
+          npx cap add android
+          npx cap sync android
 
       - name: Configurar Java JDK 17
         uses: actions/setup-java@v4
