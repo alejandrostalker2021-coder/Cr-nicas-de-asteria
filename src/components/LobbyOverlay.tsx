@@ -38,6 +38,7 @@ interface LobbyOverlayProps {
   onOpenSettings: () => void;
   onOpenMap: () => void;
   onOpenDrawer: (tab: 'quests' | 'achievements' | 'factions' | 'events') => void;
+  onStartGame: () => void;
 }
 
 export function LobbyOverlay({
@@ -48,6 +49,7 @@ export function LobbyOverlay({
   onOpenSettings,
   onOpenMap,
   onOpenDrawer,
+  onStartGame,
 }: LobbyOverlayProps) {
   const [section, setSection] = useState<LobbySection>('profile');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -184,7 +186,7 @@ export function LobbyOverlay({
           {/* Main CTA */}
           <button
             type="button"
-            onClick={() => engine?.setMode('PLAYING')}
+            onClick={onStartGame}
             className="w-full py-3 rounded-lg bg-[#E8B84E] hover:bg-[#F5CC6C] text-[#14100A] font-bold text-xs uppercase tracking-[0.06em] shadow-[0_8px_20px_rgba(0,0,0,0.5)] flex items-center justify-center gap-1.5 cursor-pointer"
             style={{ fontFamily: 'var(--font-display)' }}
           >

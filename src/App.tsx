@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -41,7 +41,13 @@ import {
 import { auth } from './asteria/firebase';
 import { aggregateStats, createStarterSupplies } from './asteria/items';
 import { AsteriaMultiplayerClient, MultiplayerSnapshot } from './asteria/multiplayer';
-import { DEFAULT_ASTERIA_SETTINGS } from './asteria/save';
+import {
+  DEFAULT_ASTERIA_SETTINGS,
+  DEFAULT_HUD_LAYOUT,
+  HudLayout,
+  HudLayoutItemId,
+  HudLayoutPosition,
+} from './asteria/save';
 import { RACE_TRAITS } from './asteria/talents';
 import { ZONE_TIER_META, ZoneNpcDef } from './asteria/worldZones';
 import { AsteriaDrawer, NpcModal, PanelTabId } from './components/AsteriaPanels';
@@ -120,7 +126,10 @@ const INITIAL_SNAP: AsteriaSnapshot = {
   lastSavedAt: Date.now(),
 };
 
+const SKILL_HUD_ITEMS: HudLayoutItemId[] = ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6'];
+
 export default function App() {
+  const appRootRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<AsteriaEngine | null>(null);
   const [snap, setSnap] = useState<AsteriaSnapshot>(INITIAL_SNAP);
@@ -128,6 +137,17 @@ export default function App() {
   const [drawerTab, setDrawerTab] = useState<PanelTabId | null>(null);
   const [activeNpc, setActiveNpc] = useState<ZoneNpcDef | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hudEditMode, setHudEditMode] = useState(false);
+  const [hudLayoutDraft, setHudLayoutDraft] = useState<HudLayout>(DEFAULT_HUD_LAYOUT());
+  const [displayModeMessage, setDisplayModeMessage] = useState('');
+  const hudDragRef = useRef<{
+    id: HudLayoutItemId;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origin: HudLayoutPosition;
+    bounds: DOMRect;
+  } | null>(null);
   const [mmoOpen, setMmoOpen] = useState(false);
   const [specModalOpen, setSpecModalOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(true);
@@ -400,6 +420,110 @@ export default function App() {
     engineRef.current?.setMoveVector(0, 0);
   };
 
+  const beginHudDrag = (id: HudLayoutItemId, event: ReactPointerEvent<HTMLElement>) => {
+    if (!hudEditMode) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    hudDragRef.current = {
+      id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      origin: hudLayoutDraft[id] ?? DEFAULT_HUD_LAYOUT()[id],
+      bounds: event.currentTarget.getBoundingClientRect(),
+    };
+  };
+
+  const getHudDragPosition = (
+    drag: NonNullable<typeof hudDragRef.current>,
+    event: ReactPointerEvent<HTMLElement>,
+  ): HudLayoutPosition => {
+    const deltaX = Math.max(
+      -drag.bounds.left,
+      Math.min(window.innerWidth - drag.bounds.right, event.clientX - drag.startX),
+    );
+    const deltaY = Math.max(
+      -drag.bounds.top,
+      Math.min(window.innerHeight - drag.bounds.bottom, event.clientY - drag.startY),
+    );
+    return {
+      x: drag.origin.x + (deltaX / Math.max(1, window.innerWidth)) * 100,
+      y: drag.origin.y + (deltaY / Math.max(1, window.innerHeight)) * 100,
+    };
+  };
+
+  const moveHudItem = (id: HudLayoutItemId, event: ReactPointerEvent<HTMLElement>) => {
+    const drag = hudDragRef.current;
+    if (!hudEditMode || !drag || drag.id !== id || drag.pointerId !== event.pointerId) return;
+    const position = getHudDragPosition(drag, event);
+    setHudLayoutDraft((layout) => ({ ...layout, [id]: position }));
+  };
+
+  const finishHudDrag = (id: HudLayoutItemId, event: ReactPointerEvent<HTMLElement>) => {
+    const drag = hudDragRef.current;
+    if (!hudEditMode || !drag || drag.id !== id || drag.pointerId !== event.pointerId) return;
+    const position = getHudDragPosition(drag, event);
+    const nextLayout = { ...hudLayoutDraft, [id]: position };
+    setHudLayoutDraft(nextLayout);
+    hudDragRef.current = null;
+    engineRef.current?.updateSettings({ hudLayout: nextLayout });
+  };
+
+  const hudDragHandlers = (id: HudLayoutItemId) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => beginHudDrag(id, event),
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => moveHudItem(id, event),
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => finishHudDrag(id, event),
+    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => finishHudDrag(id, event),
+  });
+
+  const hudItemStyle = (id: HudLayoutItemId) => {
+    const position = (hudEditMode ? hudLayoutDraft : snap.settings.hudLayout)?.[id] ?? DEFAULT_HUD_LAYOUT()[id];
+    return { translate: `${position.x}vw ${position.y}vh` };
+  };
+
+  const startGame = async () => {
+    const notices: string[] = [];
+    if (window.matchMedia('(max-width: 768px), (pointer: coarse)').matches) {
+      try {
+        if (!document.fullscreenElement) {
+          await appRootRef.current?.requestFullscreen();
+        }
+      } catch {
+        notices.push('El navegador no permitió activar pantalla completa; puedes seguir jugando.');
+      }
+
+      try {
+        const orientation = window.screen.orientation;
+        if (typeof orientation?.lock === 'function') {
+          await orientation.lock('landscape');
+        } else {
+          notices.push('Gira el celular para jugar en horizontal.');
+        }
+      } catch {
+        notices.push('Gira el celular para jugar en horizontal; el navegador no permite bloquear la orientación.');
+      }
+    }
+    engineRef.current?.setMode('PLAYING');
+    setDisplayModeMessage(notices.join(' '));
+  };
+
+  const enableHudEditor = () => {
+    setHudLayoutDraft({
+      ...DEFAULT_HUD_LAYOUT(),
+      ...snap.settings.hudLayout,
+    });
+    setHudEditMode(true);
+    setSettingsOpen(false);
+    if (snap.mode === 'TITLE') void startGame();
+  };
+
+  const resetHudLayout = () => {
+    const layout = DEFAULT_HUD_LAYOUT();
+    setHudLayoutDraft(layout);
+    engineRef.current?.updateSettings({ hudLayout: layout });
+  };
+
   const branches = getBranchNames(snap.cls);
   const visibleSkillCount = Math.min(snap.settings.skillsCount, snap.skills.length);
   const skillButtons = snap.skills.slice(0, visibleSkillCount);
@@ -423,7 +547,7 @@ export default function App() {
   const trOpacity = tr ? (tr.progress < 0.5 ? tr.progress * 2 : (1 - tr.progress) * 2) : 0;
 
   return (
-    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#0A1322] text-[#F4EFE1]">
+    <div ref={appRootRef} className="relative h-[100dvh] w-screen overflow-hidden bg-[#0A1322] text-[#F4EFE1]">
       {/* Viewport 3D N64 / Zelda OoT — Terreno isométrico fijo */}
       <div
         ref={mountRef}
@@ -445,6 +569,7 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenMap={() => setMapOpen(true)}
           onOpenDrawer={(tab) => openTab(tab)}
+          onStartGame={() => void startGame()}
         />
       )}
 
@@ -453,6 +578,12 @@ export default function App() {
         <div
           className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2 sm:p-3.5 asteria-hud-pad origin-center"
           style={{ opacity: snap.settings.hudOpacity }}
+          onClickCapture={(event) => {
+            if (hudEditMode) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
         >
           {/* Top Perimeter */}
           <div className={`flex items-start justify-between gap-2 ${minimapOnLeft ? 'flex-row-reverse' : ''}`}>
@@ -464,7 +595,13 @@ export default function App() {
               }}
             >
               {/* Unit Frame */}
-              <div className="pointer-events-auto asteria-unit-frame min-w-[214px] max-w-[280px] bg-[#0B172A]/92 border border-[#4B74A6]/70 rounded-lg p-2.5 shadow-[0_6px_18px_rgba(0,0,0,0.45)]">
+              <div
+                {...hudDragHandlers('playerFrame')}
+                style={hudItemStyle('playerFrame')}
+                className={`pointer-events-auto asteria-unit-frame min-w-[214px] max-w-[280px] bg-[#0B172A]/92 border rounded-lg p-2.5 shadow-[0_6px_18px_rgba(0,0,0,0.45)] ${
+                  hudEditMode ? 'border-dashed border-[#F5D680] cursor-move ring-2 ring-[#F5D680]/50' : 'border-[#4B74A6]/70'
+                }`}
+              >
                 <div className="flex items-baseline justify-between gap-2">
                   <button
                     type="button"
@@ -566,7 +703,13 @@ export default function App() {
             </div>
 
             {/* Top-Right Minimap + Quick Lobby/Mute Buttons */}
-            <div className="flex items-start gap-1.5 sm:gap-2 asteria-minimap-scale" style={{ transform: `scale(${snap.settings.hudScale})`, transformOrigin: 'top right' }}>
+            <div
+              {...hudDragHandlers('minimap')}
+              className={`flex items-start gap-1.5 sm:gap-2 asteria-minimap-scale ${
+                hudEditMode ? 'pointer-events-auto rounded-lg ring-2 ring-dashed ring-[#F5D680]/75 cursor-move' : ''
+              }`}
+              style={{ transform: `scale(${snap.settings.hudScale})`, transformOrigin: 'top right', ...hudItemStyle('minimap') }}
+            >
               <button
                 type="button"
                 onClick={() => engineRef.current?.setMode('TITLE')}
@@ -669,21 +812,44 @@ export default function App() {
               <div
                 ref={padRef}
                 onPointerDown={(e) => {
+                  if (hudEditMode) {
+                    beginHudDrag('joystick', e);
+                    return;
+                  }
                   e.currentTarget.setPointerCapture(e.pointerId);
                   updateJoystick(e.clientX, e.clientY);
                 }}
                 onPointerMove={(e) => {
+                  if (hudEditMode) {
+                    moveHudItem('joystick', e);
+                    return;
+                  }
                   if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                     updateJoystick(e.clientX, e.clientY);
                   }
                 }}
-                onPointerUp={releaseJoystick}
-                onPointerCancel={releaseJoystick}
+                onPointerUp={(e) => {
+                  if (hudEditMode) {
+                    finishHudDrag('joystick', e);
+                    return;
+                  }
+                  releaseJoystick();
+                }}
+                onPointerCancel={(e) => {
+                  if (hudEditMode) {
+                    finishHudDrag('joystick', e);
+                    return;
+                  }
+                  releaseJoystick();
+                }}
                 style={{
                   width: `${98 * snap.settings.joystickSize}px`,
                   height: `${98 * snap.settings.joystickSize}px`,
+                  ...hudItemStyle('joystick'),
                 }}
-                className="pointer-events-auto rounded-full bg-[#0B172A]/78 border-2 border-[#4B74A6]/70 flex items-center justify-center shrink-0 cursor-pointer"
+                className={`pointer-events-auto rounded-full bg-[#0B172A]/78 border-2 flex items-center justify-center shrink-0 ${
+                  hudEditMode ? 'border-dashed border-[#F5D680] ring-2 ring-[#F5D680]/50 cursor-move' : 'border-[#4B74A6]/70 cursor-pointer'
+                }`}
                 aria-label="Joystick de movimiento"
               >
                 <div
@@ -693,11 +859,19 @@ export default function App() {
               </div>
 
               {!potionsOnRight && (
-                <div className="pointer-events-auto flex flex-col gap-1.5 pb-1">
+                <div
+                  {...hudDragHandlers('potions')}
+                  style={hudItemStyle('potions')}
+                  className={`pointer-events-auto flex flex-col gap-1.5 pb-1 ${
+                    hudEditMode ? 'rounded-lg ring-2 ring-dashed ring-[#F5D680]/75 cursor-move' : ''
+                  }`}
+                >
                   <button
                     type="button"
                     disabled={(snap.supplies.pocion_vida ?? 0) <= 0}
-                    onPointerDown={() => engineRef.current?.useSupply('pocion_vida')}
+                    onPointerDown={() => {
+                      if (!hudEditMode) engineRef.current?.useSupply('pocion_vida');
+                    }}
                     title="Poción de Vida (+150 HP)"
                     className="h-10 px-2 rounded-lg bg-[#2A1414]/92 border border-[#EF4444]/75 disabled:opacity-45 text-[10px] font-mono text-[#FECACA] flex items-center gap-1 cursor-pointer"
                   >
@@ -707,7 +881,9 @@ export default function App() {
                   <button
                     type="button"
                     disabled={(snap.supplies.pocion_mana ?? 0) <= 0}
-                    onPointerDown={() => engineRef.current?.useSupply('pocion_mana')}
+                    onPointerDown={() => {
+                      if (!hudEditMode) engineRef.current?.useSupply('pocion_mana');
+                    }}
                     title="Poción de Maná (+120 MP)"
                     className="h-10 px-2 rounded-lg bg-[#101F3A]/92 border border-[#3B82F6]/75 disabled:opacity-45 text-[10px] font-mono text-[#BFDBFE] flex items-center gap-1 cursor-pointer"
                   >
@@ -719,7 +895,13 @@ export default function App() {
             </div>
 
             {/* Bottom-Center Dock */}
-            <div className="pointer-events-auto hidden md:flex flex-col items-center gap-1">
+            <div
+              {...hudDragHandlers('mainDock')}
+              style={hudItemStyle('mainDock')}
+              className={`pointer-events-auto hidden 2xl:flex flex-col items-center gap-1 ${
+                hudEditMode ? 'rounded-lg ring-2 ring-dashed ring-[#F5D680]/75 cursor-move' : ''
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setDockOpen((v) => !v)}
@@ -840,11 +1022,19 @@ export default function App() {
               style={{ transform: `scale(${snap.settings.hudScale})`, transformOrigin: 'bottom right' }}
             >
               {potionsOnRight && (
-                <div className="flex flex-col gap-1.5 pb-1">
+                <div
+                  {...hudDragHandlers('potions')}
+                  style={hudItemStyle('potions')}
+                  className={`flex flex-col gap-1.5 pb-1 ${
+                    hudEditMode ? 'rounded-lg ring-2 ring-dashed ring-[#F5D680]/75 cursor-move' : ''
+                  }`}
+                >
                   <button
                     type="button"
                     disabled={(snap.supplies.pocion_vida ?? 0) <= 0}
-                    onPointerDown={() => engineRef.current?.useSupply('pocion_vida')}
+                    onPointerDown={() => {
+                      if (!hudEditMode) engineRef.current?.useSupply('pocion_vida');
+                    }}
                     title="Poción de Vida (+150 HP)"
                     className="h-10 px-2 rounded-lg bg-[#2A1414]/92 border border-[#EF4444]/75 disabled:opacity-45 text-[10px] font-mono text-[#FECACA] flex items-center gap-1 cursor-pointer shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                   >
@@ -854,7 +1044,9 @@ export default function App() {
                   <button
                     type="button"
                     disabled={(snap.supplies.pocion_mana ?? 0) <= 0}
-                    onPointerDown={() => engineRef.current?.useSupply('pocion_mana')}
+                    onPointerDown={() => {
+                      if (!hudEditMode) engineRef.current?.useSupply('pocion_mana');
+                    }}
                     title="Poción de Maná (+120 MP)"
                     className="h-10 px-2 rounded-lg bg-[#101F3A]/92 border border-[#3B82F6]/75 disabled:opacity-45 text-[10px] font-mono text-[#BFDBFE] flex items-center gap-1 cursor-pointer shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                   >
@@ -864,7 +1056,9 @@ export default function App() {
                   <button
                     type="button"
                     disabled={(snap.supplies.elixir_fuerza ?? 0) <= 0}
-                    onPointerDown={() => engineRef.current?.useSupply('elixir_fuerza')}
+                    onPointerDown={() => {
+                      if (!hudEditMode) engineRef.current?.useSupply('elixir_fuerza');
+                    }}
                     title="Elixir de Fuerza"
                     className="h-9 px-2 rounded-lg bg-[#2E200B]/92 border border-[#F59E0B]/70 disabled:opacity-45 text-[10px] font-mono text-[#FEF3C7] flex items-center gap-1 cursor-pointer shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                   >
@@ -878,6 +1072,7 @@ export default function App() {
                 {/* 6 habilidades equilibradas con ícono SVG */}
                 {skillButtons.map((sk, idx) => {
                   const cd = Math.ceil(snap.cooldowns[idx] ?? 0);
+                  const hudId = SKILL_HUD_ITEMS[idx];
                   const coords = [
                     { right: 98, bottom: 2 },
                     { right: 152, bottom: 24 },
@@ -891,16 +1086,33 @@ export default function App() {
                     <button
                       key={sk.name + idx}
                       type="button"
-                      disabled={cd > 0}
-                      onPointerDown={() => engineRef.current?.castSkill(idx)}
-                      style={{ right: coords.right, bottom: coords.bottom }}
-                      title={`${sk.name} · Coste: ${sk.manaCost} maná · Alcance: ${sk.range}m\n${sk.desc}`}
-                      className={`absolute h-12 w-12 sm:h-[52px] sm:w-[52px] rounded-full border flex flex-col items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.48)] ${
-                        cd > 0
+                      disabled={cd > 0 && !hudEditMode}
+                      onPointerDown={(event) => {
+                        if (hudEditMode) {
+                          beginHudDrag(hudId, event);
+                        } else if (cd <= 0) {
+                          engineRef.current?.castSkill(idx);
+                        }
+                      }}
+                      onPointerMove={(event) => moveHudItem(hudId, event)}
+                      onPointerUp={(event) => finishHudDrag(hudId, event)}
+                      onPointerCancel={(event) => finishHudDrag(hudId, event)}
+                      style={{ right: coords.right, bottom: coords.bottom, ...hudItemStyle(hudId) }}
+                      title={hudEditMode ? `${sk.name}: arrastra para cambiar su ubicación.` : `${sk.name} · Coste: ${sk.manaCost} maná · Alcance: ${sk.range}m\n${sk.desc}`}
+                      className={`absolute h-12 w-12 sm:h-[52px] sm:w-[52px] rounded-full border flex flex-col items-center justify-center transition-transform active:scale-95 shadow-[0_4px_14px_rgba(0,0,0,0.48)] ${
+                        hudEditMode
+                          ? 'bg-[#172844]/94 text-[#F5D680] border-dashed border-[#F5D680] cursor-move ring-2 ring-[#F5D680]/50'
+                          : cd > 0
                           ? 'bg-[#0F1929]/88 border-[#4B5E78]/50 text-[#9FB3C8]'
                           : idx === 5
                           ? 'bg-[#3D2414]/94 border-2 border-[#E8B84E] text-[#FFE8B0]'
                           : 'bg-[#0E1E36]/92 border-[#7DC4FF]/75 text-[#EAF2FF]'
+                      } ${
+                        cd > 0 && !hudEditMode
+                          ? 'opacity-70'
+                          : idx === 5
+                          ? 'text-[#FFE8B0]'
+                          : ''
                       }`}
                     >
                       <SkillIconSvg icon={sk.icon} className={`w-6 h-6 ${cd > 0 ? 'opacity-35' : ''}`} />
@@ -917,11 +1129,22 @@ export default function App() {
                 {/* Habilidad Racial Activa */}
                 <button
                   type="button"
-                  disabled={racialCd > 0}
-                  onPointerDown={() => engineRef.current?.castRacialSkill()}
-                  style={{ right: 174, bottom: 162 }}
-                  title={`Racial (${RACES[snap.race].name}): ${raceTrait.activeSkill.name}\n${raceTrait.activeSkill.desc} [R]`}
-                  className="absolute h-11 w-11 rounded-full bg-[#1C2A1A]/94 border-2 border-[#4ADE80]/80 disabled:opacity-55 flex items-center justify-center cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.5)]"
+                  disabled={racialCd > 0 && !hudEditMode}
+                  onPointerDown={(event) => {
+                    if (hudEditMode) {
+                      beginHudDrag('racial', event);
+                    } else if (racialCd <= 0) {
+                      engineRef.current?.castRacialSkill();
+                    }
+                  }}
+                  onPointerMove={(event) => moveHudItem('racial', event)}
+                  onPointerUp={(event) => finishHudDrag('racial', event)}
+                  onPointerCancel={(event) => finishHudDrag('racial', event)}
+                  style={{ right: 174, bottom: 162, ...hudItemStyle('racial') }}
+                  title={hudEditMode ? 'Habilidad racial: arrastra para cambiar su ubicación.' : `Racial (${RACES[snap.race].name}): ${raceTrait.activeSkill.name}\n${raceTrait.activeSkill.desc} [R]`}
+                  className={`absolute h-11 w-11 rounded-full bg-[#1C2A1A]/94 border-2 flex items-center justify-center shadow-[0_4px_14px_rgba(0,0,0,0.5)] ${
+                    hudEditMode ? 'border-dashed border-[#F5D680] ring-2 ring-[#F5D680]/50 cursor-move' : 'border-[#4ADE80]/80 cursor-pointer'
+                  }`}
                 >
                   <SkillIconSvg icon={raceTrait.activeSkill.icon} className={`w-5 h-5 ${racialCd > 0 ? 'opacity-35' : ''}`} />
                   {racialCd > 0 && (
@@ -934,11 +1157,23 @@ export default function App() {
                 {/* Botón principal de Ataque */}
                 <button
                   type="button"
-                  onPointerDown={() => engineRef.current?.engageBasicAttack()}
-                  className={`absolute right-0 bottom-0 h-[78px] w-[78px] sm:h-[84px] sm:w-[84px] rounded-full border-2 flex flex-col items-center justify-center gap-0.5 text-xs font-bold shadow-[0_6px_20px_rgba(0,0,0,0.55)] cursor-pointer transition-transform active:scale-95 ${
-                    snap.inCombat
+                  onPointerDown={(event) => {
+                    if (hudEditMode) {
+                      beginHudDrag('attack', event);
+                    } else {
+                      engineRef.current?.engageBasicAttack();
+                    }
+                  }}
+                  onPointerMove={(event) => moveHudItem('attack', event)}
+                  onPointerUp={(event) => finishHudDrag('attack', event)}
+                  onPointerCancel={(event) => finishHudDrag('attack', event)}
+                  style={hudItemStyle('attack')}
+                  className={`absolute right-0 bottom-0 h-[78px] w-[78px] sm:h-[84px] sm:w-[84px] rounded-full border-2 flex flex-col items-center justify-center gap-0.5 text-xs font-bold shadow-[0_6px_20px_rgba(0,0,0,0.55)] transition-transform active:scale-95 ${
+                    hudEditMode
+                      ? 'bg-[#172844]/94 text-[#F5D680] border-dashed border-[#F5D680] ring-2 ring-[#F5D680]/50 cursor-move'
+                      : snap.inCombat
                       ? 'bg-[#7A231B] border-[#FF9E8A] text-[#FFF1EC]'
-                      : 'bg-[#172844]/94 border-[#E8B84E] text-[#F5D680]'
+                      : 'bg-[#172844]/94 border-[#E8B84E] text-[#F5D680] cursor-pointer'
                   }`}
                 >
                   <Swords className="w-5 h-5" />
@@ -949,7 +1184,13 @@ export default function App() {
           </div>
 
           {/* Mobile quick strip (con Regreso a casa en esquina derecha) */}
-          <div className="pointer-events-auto flex md:hidden items-center justify-between gap-1.5 mt-1">
+          <div
+            {...hudDragHandlers('mobileShortcuts')}
+            style={hudItemStyle('mobileShortcuts')}
+            className={`pointer-events-auto flex 2xl:hidden items-center justify-between gap-1.5 mt-1 ${
+              hudEditMode ? 'rounded-lg ring-2 ring-dashed ring-[#F5D680]/75 cursor-move' : ''
+            }`}
+          >
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={() => openTab('character')} className="px-2.5 py-1.5 rounded-lg bg-[#0B172A]/92 border border-[#4B74A6]/55 text-[11px] text-[#EAF2FF]">Héroe</button>
               <button type="button" onClick={() => openTab('talents')} className="px-2.5 py-1.5 rounded-lg bg-[#0B172A]/92 border border-[#4ADE80]/55 text-[11px] text-[#BBF7D0]">Talentos</button>
@@ -971,6 +1212,37 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {snap.mode === 'PLAYING' && hudEditMode && (
+        <div className="fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[#F5D680]/80 bg-[#0B172A]/95 px-3 py-2 shadow-xl">
+          <span className="text-[11px] font-semibold text-[#FFE8A6]">Arrastra los elementos para ubicarlos · se guarda automáticamente</span>
+          <button
+            type="button"
+            onClick={resetHudLayout}
+            className="rounded-lg border border-[#4B74A6]/70 bg-[#142B4A] px-2 py-1 text-[10px] text-[#EAF2FF]"
+          >
+            Restablecer
+          </button>
+          <button
+            type="button"
+            onClick={() => setHudEditMode(false)}
+            className="rounded-lg bg-[#E8B84E] px-2.5 py-1 text-[10px] font-bold text-[#14100A]"
+          >
+            Listo
+          </button>
+        </div>
+      )}
+
+      {snap.mode === 'PLAYING' && displayModeMessage && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-3 rounded-lg border border-[#E8B84E]/70 bg-[#0B172A]/95 px-4 py-2.5 text-center text-xs text-[#FFE8A6] shadow-xl">
+          <span>{displayModeMessage}</span>
+          <button type="button" onClick={() => setDisplayModeMessage('')} aria-label="Cerrar aviso" className="shrink-0 text-[#BFD9F5]">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {snap.mode === 'PLAYING' && <div className="portrait-landscape-hint">Gira tu celular para jugar en horizontal</div>}
 
       {/* ALBION-STYLE ZONE TRANSITION OVERLAY */}
       {tr && (
@@ -1069,6 +1341,7 @@ export default function App() {
         <SettingsModal
           settings={snap.settings}
           engine={engineRef.current}
+          onEnableHudEditor={enableHudEditor}
           onClose={() => setSettingsOpen(false)}
         />
       )}
