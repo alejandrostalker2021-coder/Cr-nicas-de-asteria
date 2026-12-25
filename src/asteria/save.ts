@@ -18,6 +18,46 @@ export type PpssppPostShader = 'off' | 'fxaa' | 'crt' | 'bloom' | 'contrast' | '
 export type PpssppSplineQuality = 'low' | 'medium' | 'high';
 export type PpssppSpeedCounter = 'off' | 'fps' | 'speed' | 'both';
 
+export type HudLayoutItemId =
+  | 'playerFrame'
+  | 'minimap'
+  | 'joystick'
+  | 'potions'
+  | 'skill1'
+  | 'skill2'
+  | 'skill3'
+  | 'skill4'
+  | 'skill5'
+  | 'skill6'
+  | 'racial'
+  | 'attack'
+  | 'mainDock'
+  | 'mobileShortcuts';
+
+export interface HudLayoutPosition {
+  x: number;
+  y: number;
+}
+
+export type HudLayout = Record<HudLayoutItemId, HudLayoutPosition>;
+
+export const DEFAULT_HUD_LAYOUT = (): HudLayout => ({
+  playerFrame: { x: 0, y: 0 },
+  minimap: { x: 0, y: 0 },
+  joystick: { x: 0, y: 0 },
+  potions: { x: 0, y: 0 },
+  skill1: { x: 0, y: 0 },
+  skill2: { x: 0, y: 0 },
+  skill3: { x: 0, y: 0 },
+  skill4: { x: 0, y: 0 },
+  skill5: { x: 0, y: 0 },
+  skill6: { x: 0, y: 0 },
+  racial: { x: 0, y: 0 },
+  attack: { x: 0, y: 0 },
+  mainDock: { x: 0, y: 0 },
+  mobileShortcuts: { x: 0, y: 0 },
+});
+
 export interface AsteriaSettings {
   // ===== GRÁFICOS (Todos los ajustes de PPSSPP APK + N64 OoT) =====
   backend: PpssppBackend;
@@ -56,6 +96,7 @@ export interface AsteriaSettings {
   showDamageNums: 0 | 1;
   showNameplates: 0 | 1;
   showXpBar: 0 | 1;
+  hudLayout: HudLayout;
 
   // ===== CONTROLES =====
   zoom: number;
@@ -102,6 +143,7 @@ export const DEFAULT_ASTERIA_SETTINGS = (): AsteriaSettings => ({
   showDamageNums: 1,
   showNameplates: 1,
   showXpBar: 1,
+  hudLayout: DEFAULT_HUD_LAYOUT(),
 
   zoom: 4.2,
   joystickSize: 1,

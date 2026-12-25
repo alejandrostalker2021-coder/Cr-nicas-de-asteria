@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gamepad2, Layout, Monitor, RotateCcw, Save, Settings, X } from 'lucide-react';
+import { Gamepad2, Layout, Monitor, Move, RotateCcw, Save, Settings, X } from 'lucide-react';
 import { AsteriaEngine } from '../asteria/engine';
 import {
   AsteriaSettings,
@@ -17,10 +17,11 @@ type SettingsTab = 'graphics' | 'ui' | 'controls';
 interface SettingsModalProps {
   settings: AsteriaSettings;
   engine: AsteriaEngine | null;
+  onEnableHudEditor: () => void;
   onClose: () => void;
 }
 
-export function SettingsModal({ settings, engine, onClose }: SettingsModalProps) {
+export function SettingsModal({ settings, engine, onEnableHudEditor, onClose }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>('graphics');
   const [savedToast, setSavedToast] = useState(false);
 
@@ -376,6 +377,39 @@ export function SettingsModal({ settings, engine, onClose }: SettingsModalProps)
 
             {tab === 'ui' && (
               <>
+                <SectionTitle>Editor de ubicación</SectionTitle>
+                <div className="rounded-lg border border-[#E8B84E]/45 bg-[#211B10] p-3 space-y-2">
+                  <p className="text-[11px] text-[#F4E4C0]">
+                    Arrastra cada control directamente sobre el juego. Las posiciones se guardan en este dispositivo y puedes restaurarlas cuando quieras.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onEnableHudEditor}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#E8B84E] px-3 py-1.5 text-[11px] font-bold text-[#14100A] cursor-pointer"
+                  >
+                    <Move className="h-3.5 w-3.5" />
+                    Editar interfaz en pantalla
+                  </button>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {[
+                      ['Panel del jugador', 'Muestra nombre, nivel, vida, maná y experiencia.'],
+                      ['Minimapa y accesos rápidos', 'Incluye mapa, silencio y acceso al lobby.'],
+                      ['Joystick', 'Control táctil para mover al personaje.'],
+                      ['Pociones e insumos', 'Acceso rápido a consumibles de vida, maná y fuerza.'],
+                      ['Habilidades 1–6', 'Cada icono puede moverse por separado; muestra coste, alcance y descripción al jugar.'],
+                      ['Habilidad racial', 'Activa la habilidad especial de la raza elegida.'],
+                      ['Ataque', 'Ejecuta el ataque básico y muestra el estado de combate.'],
+                      ['Barra principal', 'Accesos a héroe, talentos, misiones, mapa, mundo y ajustes.'],
+                      ['Accesos móviles', 'Atajos a héroe, talentos, equipo, mapa, mundo y ajustes.'],
+                    ].map(([label, description]) => (
+                      <div key={label} className="rounded border border-[#4B74A6]/30 bg-[#091322]/70 px-2 py-1.5">
+                        <div className="font-semibold text-[#D4E6FA]">{label}</div>
+                        <div className="text-[10px] leading-relaxed text-[#9CC0E8]">{description}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <SectionTitle>Distribución personalizable del HUD</SectionTitle>
                 <Row label="Lado de las pociones / insumos">
                   <div className="flex gap-1.5">

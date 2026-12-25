@@ -663,7 +663,15 @@ export class AsteriaEngine {
   private loadSavedBundle() {
     const bundle = loadAsteriaBundle();
     if (bundle) {
-      this.settings = { ...DEFAULT_ASTERIA_SETTINGS(), ...bundle.settings };
+      const defaultSettings = DEFAULT_ASTERIA_SETTINGS();
+      this.settings = {
+        ...defaultSettings,
+        ...bundle.settings,
+        hudLayout: {
+          ...defaultSettings.hudLayout,
+          ...bundle.settings?.hudLayout,
+        },
+      };
       this.heroes = bundle.heroes;
       const active = this.heroes.find((h) => h.id === bundle.activeHeroId) ?? this.heroes[0];
       this.applyHeroProfile(active);
